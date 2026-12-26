@@ -235,7 +235,7 @@ class Cash
     /** An expense or another income. Above the limit of the institute it waits for somebody who may allow it. */
     public function voucher(array $d, CarbonImmutable $at): array
     {
-        $d = In::check($d, ['uuid' => 'required|uuid', 'side' => 'required|in:in,out', 'head' => 'required|string|max:60', 'amount' => 'required|integer|between:1,10000000000', 'account' => 'required|string|max:60', 'fund' => 'nullable|string|max:40', 'group' => 'nullable|uuid', 'note' => 'nullable|string|max:300', 'day' => 'nullable|date_format:Y-m-d|before_or_equal:today', 'to' => 'nullable|string|max:120', 'good' => 'nullable|uuid', 'qty' => 'nullable|numeric|min:0.001']);
+        $d = In::check($d, ['uuid' => 'required|uuid', 'side' => 'required|in:in,out', 'head' => 'required|string|max:60', 'amount' => 'required|integer|between:1,10000000000', 'account' => 'required|string|max:60', 'fund' => 'nullable|string|max:40', 'group' => 'nullable|uuid', 'note' => 'nullable|string|max:300', 'day' => 'nullable|date_format:Y-m-d|before_or_equal:today', 'to' => 'nullable|string|max:120', 'good' => 'nullable|uuid', 'qty' => 'nullable|numeric|min:0.001', 'file' => 'nullable|uuid']);
         Entry::byUuid($d['uuid']) && throw new Refused('THERE', 'ভাউচারটি আগেই লেখা হয়েছে।', 'This voucher is there already.');
         $fund = Book::fundId($d['fund'] ?? null);
         $limit = (int) Tenant::institute()->setting('voucher_limit');
@@ -246,7 +246,7 @@ class Cash
         $by = isset($d['asked_by']) ? Member::byUuid($d['asked_by']) : Tenant::member();
         $no = 'V-'.Counter::next('voucher');
         Book::write(['uuid' => $d['uuid'], 'day' => $d['day'] ?? $at->format('Y-m-d'), 'account' => Book::into(Book::account($d['account']), $by), 'fund' => $fund, 'head' => $d['head'], 'kind' => $d['side'] === 'out' ? 'spend' : 'income', 'amount' => $d['side'] === 'out' ? -$d['amount'] : $d['amount'],
-            'group_id' => isset($d['group']) ? Group::need($d['group'])->id : null, 'note' => $d['note'] ?? null, 'ref' => $no, 'data' => array_filter(['to' => $d['to'] ?? null, 'approved' => Approvals::$by])]);
+            'group_id' => isset($d['group']) ? Group::need($d['group'])->id : null, 'note' => $d['note'] ?? null, 'ref' => $no, 'data' => array_filter(['to' => $d['to'] ?? null, 'file' => $d['file'] ?? null, 'approved' => Approvals::$by])]);
         if (! empty($d['good'])) {
             Move::create(['branch_id' => Tenant::branch()->id, 'good' => Record::where('kind', 'good')->where('uuid', $d['good'])->firstOrFail()->uuid, 'day' => $d['day'] ?? $at->format('Y-m-d'), 'kind' => 'buy', 'qty' => $d['qty'] ?? 1, 'price' => (int) round($d['amount'] / ($d['qty'] ?? 1)), 'member_id' => $by?->id, 'note' => $no]);
         }

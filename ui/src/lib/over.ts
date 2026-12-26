@@ -33,7 +33,7 @@ export function over(a: Act, v: View, me: string) {
       break
     }
     case 'entry.voucher':
-      v.put('entries', { uuid: d.uuid, day: d.day ?? day, account: d.account, fund: d.fund ?? 'general', head: d.head, kind: d.side === 'out' ? 'spend' : 'income', amount: d.side === 'out' ? -d.amount : d.amount, member: me, note: d.note, data: { to: d.to }, wait: true })
+      v.put('entries', { uuid: d.uuid, day: d.day ?? day, account: d.account, fund: d.fund ?? 'general', head: d.head, kind: d.side === 'out' ? 'spend' : 'income', amount: d.side === 'out' ? -d.amount : d.amount, member: me, note: d.note, data: { to: d.to, file: d.file }, wait: true })
       break
     case 'paper.marks': {
       const p = v.get('papers', d.paper)

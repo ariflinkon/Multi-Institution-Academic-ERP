@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { get } from '../lib/api'
+import { get, ROOT } from '../lib/api'
 import { dueOf, enrolled, familyOf, find, groupName, groups, headName, inGroup, mine, phoneOf, useMe } from '../lib/me'
 import { whatsapp } from '../lib/native'
 import { cardsPage, formPage, studentPage } from '../lib/papers'
@@ -84,7 +84,7 @@ export function Student({ id, inside }: { id?: string; inside?: boolean }) {
 }
 export function Results({ list }: { list: Row[] }) {
   const line = list.filter((r) => r.full > 0).slice(0, 8).reverse()
-  return <>{line.length > 1 && <Part title={t('পরীক্ষা ধরে অগ্রগতি')}><Line points={line.map((r) => ({ name: r.exam, y: r.total / r.full * 100 }))} /></Part>}{list.map((r) => <Part key={r.uuid} title={r.exam} does={r.state && r.state !== 'published' ? <Mark is="mid">{t('প্রকাশ হয়নি')}</Mark> : <a href={`#${r.uuid}`} onClick={(e) => { e.preventDefault(); go(`/m/${r.uuid}`); location.reload() }}>{t('যাচাই লিংক')}</a>}><p><b className="big">{num(r.total)}</b>/{num(r.full)}{r.gpa !== null && ` · GPA ${num(r.gpa)}`}{r.grade && ` · ${t(r.grade)}`}{r.place && ` · ${t('মেধাক্রম')} ${n(r.place)}`}</p><Subjects list={r.data.subjects} />{r.data.remark && <p>{t('মন্তব্য')}: {r.data.remark}</p>}</Part>)}</>
+  return <>{line.length > 1 && <Part title={t('পরীক্ষা ধরে অগ্রগতি')}><Line points={line.map((r) => ({ name: r.exam, y: r.total / r.full * 100 }))} /></Part>}{list.map((r) => <Part key={r.uuid} title={r.exam} does={r.state && r.state !== 'published' ? <Mark is="mid">{t('প্রকাশ হয়নি')}</Mark> : <a href={`${ROOT}/m/${r.uuid}`} target="_blank" rel="noreferrer">{t('যাচাই লিংক')}</a>}><p><b className="big">{num(r.total)}</b>/{num(r.full)}{r.gpa !== null && ` · GPA ${num(r.gpa)}`}{r.grade && ` · ${t(r.grade)}`}{r.place && ` · ${t('মেধাক্রম')} ${n(r.place)}`}</p><Subjects list={r.data.subjects} />{r.data.remark && <p>{t('মন্তব্য')}: {r.data.remark}</p>}</Part>)}</>
 }
 export const Subjects = ({ list }: { list: Row[] }) => <ul className="stack tight">{(list ?? []).map((x) => { const p = x.full ? (x.got ?? 0) / x.full * 100 : 0; return <li key={x.name}><div className="row" style={{ justifyContent: 'space-between' }}><span>{t(x.name)} {x.fail && <Mark is="bad">{t('যত্ন দরকার')}</Mark>}</span><b>{x.absent ? t('অনুপস্থিত') : num(x.got)}{x.full ? `/${num(x.full)}` : ''} {x.grade && t(x.grade)}</b></div><Bar part={p} of={100} is={x.fail ? 'bad' : p < 50 ? 'mid' : 'good'} /></li> })}</ul>
 /** One line over the exams, each point with its number. */

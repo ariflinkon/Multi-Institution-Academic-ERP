@@ -145,3 +145,5 @@ dialog { border: 0; padding: 0; color: inherit; background: var(--paper); } dial
 .two, .split { display: grid; gap: var(--s5); } @media (max-width: 899px) { .deskonly { display: none !important; } } @media (min-width: 900px) { .phoneonly { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0s !important; } }
 @media print { .side, .bar1, .bottom, .does, .toast { display: none !important; } }
+
+.qlist { list-style: none; padding: 0; } .omrcam .hintbox.a4 { inset: 3% auto; aspect-ratio: 210/297; left: 50%; transform: translateX(-50%); }
