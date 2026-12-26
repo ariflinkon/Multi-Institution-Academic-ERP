@@ -3,10 +3,10 @@ import { APP, get, post, ROOT } from '../lib/api'
 import { useMe } from '../lib/me'
 import { native } from '../lib/native'
 import { printer, setPrinter, slip, type Printer } from '../lib/print'
-import { go, to } from '../lib/route'
+import { to } from '../lib/route'
 import { listen } from '../lib/signin'
 import { small } from '../lib/files'
-import { act, all, flush, kept_, keepLogin, uuid, waiting, wipe } from '../lib/store'
+import { act, all, uuid } from '../lib/store'
 import { letters, size, wear } from '../lib/theme'
 import type { Row } from '../lib/types'
 import { day, dayName, hijri, moment, n, num, speak, t, taka, today, type Lang } from '../lib/words'
@@ -17,6 +17,7 @@ import { Icon } from '../parts/icons'
 import { Asked, Bar, Btn, Empty, LinkBtn, Mark, Page, Part, Seg, submit, useAsk, useDo, useOver } from '../parts/ui'
 import { FirstPin } from './door'
 import { GradingForm, grading, type Grading } from './exams'
+import { Leave } from './shell'
 
 type Tab = { id: string; name: string; about: string; icon: string; on: boolean; see: () => ReactNode }
 const useTabs = (): Tab[] => {
@@ -64,19 +65,14 @@ function Names({ value, set, hint }: { value: string[]; set: (x: string[]) => vo
 
 // ------------------------------------------------------------------ one's own
 function Mine() {
-  const { me, door, reload } = useMe(), { run, busy } = useDo(), { say, ask } = useOver(), p = me.member.prefs, [pin, setPin] = useState(false), [lock, setLock] = useState(localStorage.getItem('lock') === '1'), [finger, setFinger] = useState(false), [news, setNews] = useState(APP || (typeof Notification !== 'undefined' && Notification.permission === 'granted'))
+  const { me, door, reload } = useMe(), { run, busy } = useDo(), { say } = useOver(), p = me.member.prefs, [pin, setPin] = useState(false), [lock, setLock] = useState(localStorage.getItem('lock') === '1'), [finger, setFinger] = useState(false), [news, setNews] = useState(APP || (typeof Notification !== 'undefined' && Notification.permission === 'granted'))
   useEffect(() => { void native.hasFinger().then(setFinger, () => {}) }, [])
   const keep = (x: Row) => run(async () => { await act('member.prefs', { prefs: { ...p, ...x } }); if (x.language) await speak(x.language as Lang); if (x.size) size(x.size); await reload(); return true }, t('সেভ হয়েছে'))
-  async function leave() {
-    await flush().catch(() => {})
-    if (waiting().length && !(await ask(t('{0}টি কাজ এখনো পাঠানো হয়নি। বের হলে সেগুলো মুছে যাবে। তবু বের হবেন?', n(waiting().length)), { danger: true }))) return
-    await run(async () => { await post('session/leave', { end: await kept_('push') }); await wipe(true); await keepLogin(null); if (APP) await native.news(ROOT, null); go('/', true); location.reload(); return true })
-  }
   return <div className="stack">
     <Part title={t('ভাষা ও লেখা')}><div className="stack"><div className="field"><span>{t('ভাষা')}</span><Seg now={p.language ?? me.institute.settings.language ?? 'bn'} set={(language) => void keep({ language })} all={[['bn', 'বাংলা'], ['en', 'English'], ['ar', <span key="ar" lang="ar">العربية</span>]]} /></div><div className="field"><span>{t('আমার লেখার সাইজ')}</span><Seg now={p.size ?? me.size} set={(s) => void keep({ size: s })} all={[['s', t('ছোট')], ['m', t('স্বাভাবিক')], ['l', t('বড়')]]} /></div></div></Part>
     <Part title={t('নোটিফিকেশন')}><div className="stack">{news ? <p><Mark is="good">{t('চালু আছে')}</Mark></p> : <Btn icon="notice" busy={busy} onClick={() => run(async () => { if (await listen(door.push_key)) setNews(true); else say(t('এই ব্রাউজারে নোটিফিকেশনের অনুমতি দেওয়া নেই। ব্রাউজারের সেটিংস থেকে অনুমতি দিন।'), true); return true })}>{t('নোটিফিকেশন চালু করুন')}</Btn>}<Yes value={p.quiet} set={(quiet) => void keep({ quiet })}>{t('রাত ১০টা থেকে সকাল ৭টা পর্যন্ত নোটিফিকেশন নয়')}</Yes></div></Part>
     {me.member.role !== 'guardian' && me.member.role !== 'student' && <Part title={t('প্রিন্টার')}><Printers /></Part>}
-    <Part title={t('নিরাপত্তা')}><div className="stack">{me.member.by_pin && (pin ? <FirstPin old done={async () => { setPin(false); say(t('পিন বদলানো হয়েছে')) }} /> : <Btn icon="lock" onClick={() => setPin(true)}>{t('পিন বদলান')}</Btn>)}{APP && finger && <Yes value={lock} set={async (on) => { if (await native.finger(t('অ্যাপ লক'))) { if (on) localStorage.setItem('lock', '1'); else localStorage.removeItem('lock'); setLock(on) } }}>{t('আঙুলের ছাপ ছাড়া অ্যাপ খুলবে না')}</Yes>}<div className="row"><Btn icon="phone" busy={busy} onClick={() => run(() => post('session/others'), t('অন্য সব ফোন ও কম্পিউটার থেকে বের করা হয়েছে'))}>{t('অন্য সব ডিভাইস থেকে বের হন')}</Btn><Btn kind="danger" icon="out" busy={busy} onClick={() => void leave()}>{t('এই ডিভাইস থেকে বের হন')}</Btn></div></div></Part>
+    <Part title={t('নিরাপত্তা')}><div className="stack">{me.member.by_pin && (pin ? <FirstPin old done={async () => { setPin(false); say(t('পিন বদলানো হয়েছে')) }} /> : <Btn icon="lock" onClick={() => setPin(true)}>{t('পিন বদলান')}</Btn>)}{APP && finger && <Yes value={lock} set={async (on) => { if (await native.finger(t('অ্যাপ লক'))) { if (on) localStorage.setItem('lock', '1'); else localStorage.removeItem('lock'); setLock(on) } }}>{t('আঙুলের ছাপ ছাড়া অ্যাপ খুলবে না')}</Yes>}<div className="row"><Btn icon="phone" busy={busy} onClick={() => run(() => post('session/others'), t('অন্য সব ফোন ও কম্পিউটার থেকে বের করা হয়েছে'))}>{t('অন্য সব ডিভাইস থেকে বের হন')}</Btn><Leave /></div></div></Part>
   </div>
 }
 export function Printers() {
@@ -94,7 +90,7 @@ function Institute() {
   async function save() {
     const added = d.kinds.filter((k: string) => !i.kinds.includes(k))
     if (!(await run(async () => { await act('institute.save', { ...d, kinds: owner ? d.kinds : undefined }); return true }, t('সেভ হয়েছে')))) return
-    for (const kind of added) if (await ask(t('{0} এর তৈরি শ্রেণি, বিষয় ও ফি বসিয়ে দেব?', t(me.kind_names[kind][0])), { yes: t('হ্যাঁ, বসান') })) await run(() => post('starter', { kind }), t('তৈরি সেটআপ বসানো হয়েছে'))
+    for (const kind of added) if (await ask(t('{0} এর তৈরি শ্রেণি, বিষয় ও ফি বসিয়ে দেব?', t(me.kind_names[kind][0])), t('হ্যাঁ, বসান'))) await run(() => post('starter', { kind }), t('তৈরি সেটআপ বসানো হয়েছে'))
     await reload()
   }
   const logo = (f: File | null) => run(async () => { const x = new FormData(); if (f) x.append('file', await small(f, 512), 'logo.jpg'); await post('logo', x); await reload(); return true }, t('সেভ হয়েছে'))
@@ -179,7 +175,7 @@ function Branches() {
 }
 function Logins() {
   const a = useAsk(() => get('logins'), []), { run, busy } = useDo(), { ask } = useOver()
-  return <Part title={t('কোন ফোনে কে ঢুকে আছে')}><p className="mute">{t('ফোন হারালে "বের করুন" চাপুন। সেই ফোন নেট পেলেই জমা থাকা সব তথ্য মুছে যাবে।')}</p><Asked of={a}>{(x: Row) => <ul className="lines">{x.logins.map((l: Row) => <li key={l.id}><div className="line"><span><b>{l.name}</b><small>{l.app ? t('অ্যাপ') : t('ব্রাউজার')}{l.prefix ? ` · ${l.prefix}` : ''} · {moment(l.seen)}{l.agent ? ` · ${String(l.agent).slice(0, 60)}` : ''}</small></span><Btn small kind="danger" busy={busy} onClick={async () => { if (await ask(t('{0} এর এই ডিভাইস থেকে বের করবেন? পাঠানো হয়নি এমন কাজ থাকলে তা হারাবে।', l.name), { danger: true })) { await run(() => post(`logins/${l.id}/drop`), t('বের করা হয়েছে')); a.again() } }}>{t('বের করুন')}</Btn></div></li>)}</ul>}</Asked></Part>
+  return <Part title={t('কোন ফোনে কে ঢুকে আছে')}><p className="mute">{t('ফোন হারালে "বের করুন" চাপুন। সেই ফোন নেট পেলেই জমা থাকা সব তথ্য মুছে যাবে।')}</p><Asked of={a}>{(x: Row) => <ul className="lines">{x.logins.map((l: Row) => <li key={l.id}><div className="line"><span><b>{l.name}</b><small>{l.app ? t('অ্যাপ') : t('ব্রাউজার')}{l.prefix ? ` · ${l.prefix}` : ''} · {moment(l.seen)}{l.agent ? ` · ${String(l.agent).slice(0, 60)}` : ''}</small></span><Btn small kind="danger" busy={busy} onClick={async () => { if (await ask(t('{0} এর এই ডিভাইস থেকে বের করবেন? পাঠানো হয়নি এমন কাজ থাকলে তা হারাবে।', l.name), t('বের করুন'), true)) { await run(() => post(`logins/${l.id}/drop`), t('বের করা হয়েছে')); a.again() } }}>{t('বের করুন')}</Btn></div></li>)}</ul>}</Asked></Part>
 }
 function Audits() {
   const [l, setL] = useState<Row[] | null>(null), [end, setEnd] = useState(false), { run, busy } = useDo(), more = () => run(async () => { const r = await get(`audits${l?.length ? `?before=${l.at(-1)!.id}` : ''}`); setL((o) => [...(o ?? []), ...r.audits]); setEnd(r.audits.length < 100); return r })
@@ -206,5 +202,5 @@ function Data() {
     }
     await native.give(xlsx(sheets), `${i.slug}-${today()}.xlsx`, i.name); return true
   }, t('ডাউনলোড হয়েছে')).finally(() => setStep(''))
-  return <div className="stack"><Part title={t('সব ডেটা ডাউনলোড')}><div className="stack"><p>{t('একটি Excel ফাইলে সব তালিকা, প্রতিটি আলাদা পাতায়। প্যাকেজের মেয়াদ শেষ হলেও নামানো যাবে। টাকার অঙ্ক পয়সায় লেখা থাকে। NID ও জন্ম সনদ এতে থাকে না।')}</p><Btn kind="main" icon="download" busy={busy} onClick={load}>{step || t('সব ডেটা নামান')}</Btn></div></Part><Asked of={a} lines={2}>{(u: Row) => <><Part title={t('ব্যাকআপ')}><p>{u.backup_at ? t('শেষ ব্যাকআপ {0}', moment(u.backup_at)) : t('আজ রাতে প্রথম ব্যাকআপ হবে।')} <span className="mute">{t('প্রতি রাতে নিজে থেকে হয়।')}</span></p></Part><Part title={t('প্রতিষ্ঠান মুছে ফেলা')}>{u.delete_at ? <div className="stack"><div className="warnbox bad"><Icon name="warn" /><span>{t('{0} তারিখে মোছার অনুরোধ করেছেন। ৩০ দিন পর সব মুছে যাবে।', day(u.delete_at))}</span></div><Btn busy={busy} onClick={async () => { await run(() => post('delete', { ask: false }), t('অনুরোধ বাতিল হয়েছে')); a.again() }}>{t('অনুরোধ বাতিল করুন')}</Btn></div> : <div className="stack"><p>{t('অনুরোধের ৩০ দিন পর সব ডেটা চিরতরে মুছে যাবে। এর আগে যেকোনো দিন বাতিল করা যাবে।')}</p><Btn kind="danger" busy={busy} onClick={async () => { if (await ask(t('{0} মুছে ফেলার অনুরোধ করবেন?', i.name), { danger: true })) { await run(() => post('delete', { ask: true }), t('অনুরোধ জমা হয়েছে')); a.again() } }}>{t('মোছার অনুরোধ')}</Btn></div>}</Part></>}</Asked></div>
+  return <div className="stack"><Part title={t('সব ডেটা ডাউনলোড')}><div className="stack"><p>{t('একটি Excel ফাইলে সব তালিকা, প্রতিটি আলাদা পাতায়। প্যাকেজের মেয়াদ শেষ হলেও নামানো যাবে। টাকার অঙ্ক পয়সায় লেখা থাকে। NID ও জন্ম সনদ এতে থাকে না।')}</p><Btn kind="main" icon="download" busy={busy} onClick={load}>{step || t('সব ডেটা নামান')}</Btn></div></Part><Asked of={a} lines={2}>{(u: Row) => <><Part title={t('ব্যাকআপ')}><p>{u.backup_at ? t('শেষ ব্যাকআপ {0}', moment(u.backup_at)) : t('আজ রাতে প্রথম ব্যাকআপ হবে।')} <span className="mute">{t('প্রতি রাতে নিজে থেকে হয়।')}</span></p></Part><Part title={t('প্রতিষ্ঠান মুছে ফেলা')}>{u.delete_at ? <div className="stack"><div className="warnbox bad"><Icon name="warn" /><span>{t('{0} তারিখে মোছার অনুরোধ করেছেন। ৩০ দিন পর সব মুছে যাবে।', day(u.delete_at))}</span></div><Btn busy={busy} onClick={async () => { await run(() => post('delete', { ask: false }), t('অনুরোধ বাতিল হয়েছে')); a.again() }}>{t('অনুরোধ বাতিল করুন')}</Btn></div> : <div className="stack"><p>{t('অনুরোধের ৩০ দিন পর সব ডেটা চিরতরে মুছে যাবে। এর আগে যেকোনো দিন বাতিল করা যাবে।')}</p><Btn kind="danger" busy={busy} onClick={async () => { if (await ask(t('{0} মুছে ফেলার অনুরোধ করবেন?', i.name), t('মোছার অনুরোধ'), true)) { await run(() => post('delete', { ask: true }), t('অনুরোধ জমা হয়েছে')); a.again() } }}>{t('মোছার অনুরোধ')}</Btn></div>}</Part></>}</Asked></div>
 }

@@ -12,7 +12,7 @@ State on 2026-12-26. Branch `claude/project-thread-hncv5b` (the only branch). **
 - `deploy/`, `.env.example`, `.github/workflows`, `ui/android`: present, but text, names and the launcher icon still need checking.
 
 ## Not started
-1. Screens (named exports, loaded by `shell.tsx` / `main.tsx`; the build fails without them): `family.tsx` (default: guardian and student app, data from `GET api/family`, see `app/Services/FamilyView.php`), `public.tsx` (default: `/s/{slug}`, `/r/`, `/v/`, `/m/`, `/c/`, see `PublicController.php`).
+1. Screens (named exports, loaded by `shell.tsx` / `main.tsx`; the build fails without them): `public.tsx` (default: `/s/{slug}`, `/r/`, `/v/`, `/m/`, `/c/`, see `PublicController.php`).
 2. `ui/src/words/en.ts` and `ar.ts` (default export: Bangla text => translation, for every `t('…')`).
 3. Tests, `docs/`, README, `composer update --lock`.
 4. GeckoX-Business-Hub (nothing changed): product `geckox-academy` in `config/tools.php`, settings form, four landing pages, product entry, and several licences for one owner (`licenses` list in `app/Services/OnlineTools.php` and `Api/ToolApiController.php`; `?license=` and `?new_license=1` in `ToolController::plans()`). Follow commit `a3d2c6f` there.
