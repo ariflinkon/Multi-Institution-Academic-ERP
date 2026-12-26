@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Exceptions\Refused;
+use App\Models\Approval;
 use App\Models\Branch;
 use App\Models\Charge;
 use App\Models\Enrolment;
@@ -616,7 +617,7 @@ class Reports
         $receipts = Receipt::where('day', $today)->whereIn('kind', ['fee', 'donation', 'sale'])->when($branch, fn ($q) => $q->where('branch_id', $branch));
 
         return ['day' => $today, 'groups' => $strips, 'away' => $away, 'staff_away' => $gone->map(fn (Member $m): array => ['uuid' => $m->uuid, 'name' => $m->name, 'state' => $staff[$m->id]->state, 'slots' => $this->slots($m)])->values()->all(),
-            'taken' => (int) $receipts->sum('total'), 'due' => (int) Book::owing()->sum(), 'owing' => Book::owing()->count(), 'approvals' => \App\Models\Approval::where('state', 'waiting')->count(), 'permits' => $this->permits(), 'low' => $this->low()];
+            'taken' => (int) $receipts->sum('total'), 'due' => (int) Book::owing()->sum(), 'owing' => Book::owing()->count(), 'approvals' => Approval::where('state', 'waiting')->count(), 'permits' => $this->permits(), 'low' => $this->low()];
     }
 
     /** Classes of today that have no teacher, with whoever is free. @return list<array<string, mixed>> */

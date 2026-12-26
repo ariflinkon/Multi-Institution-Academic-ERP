@@ -6,11 +6,16 @@ use App\Exceptions\Refused;
 use App\Http\Controllers\Controller;
 use App\Models\Attempt;
 use App\Models\Audit;
+use App\Models\Charge;
 use App\Models\Complaint;
+use App\Models\ComplaintStep;
+use App\Models\Enrolment;
 use App\Models\Entry;
+use App\Models\Exam;
 use App\Models\Institute;
 use App\Models\Login;
 use App\Models\Member;
+use App\Models\Message;
 use App\Models\Paper;
 use App\Models\Push;
 use App\Models\Record;
@@ -18,6 +23,8 @@ use App\Models\Result;
 use App\Models\Seen;
 use App\Models\Student;
 use App\Services\Acts\Exams;
+use App\Services\Billing;
+use App\Services\Book;
 use App\Services\Desk;
 use App\Services\FamilyView;
 use App\Services\Feed;
@@ -25,9 +32,12 @@ use App\Services\Gateway;
 use App\Services\Grader;
 use App\Services\Hifz;
 use App\Services\Messenger;
+use App\Services\Notify;
 use App\Services\Pusher;
 use App\Services\Reports;
 use App\Support\Audits;
+use App\Support\Modules;
+use App\Support\Money;
 use App\Support\Reach;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
@@ -140,7 +150,7 @@ class SyncController extends Controller
     {
         self::staff('exams');
 
-        return response()->json(['missing' => Grader::missing(\App\Models\Exam::need($exam))]);
+        return response()->json(['missing' => Grader::missing(Exam::need($exam))]);
     }
 
     public function weak(string $paper): JsonResponse
@@ -157,25 +167,25 @@ class SyncController extends Controller
         $s = Reach::student(Student::need($uuid));
 
         return response()->json(['results' => Result::with('exam')->where('student_id', $s->id)->latest('id')->limit(20)->get()->map(fn (Result $r): array => FamilyView::result($r, true) + ['state' => $r->exam->state])->all(),
-            'hifz' => \App\Support\Modules::has('hifz') ? Hifz::map($s) + ['week' => Hifz::week($s)] : null, 'pocket' => $m->can('hostel') || $m->can('fees') ? (int) Entry::where('kind', 'pocket')->where('party', $s->uuid)->sum('amount') : null,
+            'hifz' => Modules::has('hifz') ? Hifz::map($s) + ['week' => Hifz::week($s)] : null, 'pocket' => $m->can('hostel') || $m->can('fees') ? (int) Entry::where('kind', 'pocket')->where('party', $s->uuid)->sum('amount') : null,
             'week' => $this->week($s)]);
     }
 
     /** The week of a student in words, for the button that shares it with the guardian. */
     private function week(Student $s): string
     {
-        $on = \App\Models\Enrolment::where('student_id', $s->id)->where('state', 'active')->get();
+        $on = Enrolment::where('student_id', $s->id)->where('state', 'active')->get();
         [$there, $days] = [0, 0];
         foreach ($on as $e) {
-            $p = \App\Services\Billing::presence($e, today()->subDays(6)->format('Y-m-d'), today()->format('Y-m-d'));
+            $p = Billing::presence($e, today()->subDays(6)->format('Y-m-d'), today()->format('Y-m-d'));
             $there += $p['there'];
             $days += $p['days'];
         }
-        $n = fn (int|float $x): string => \App\Support\Money::digits((string) $x);
+        $n = fn (int|float $x): string => Money::digits((string) $x);
         $marks = Result::with('exam')->where('student_id', $s->id)->whereHas('exam', fn ($q) => $q->where('state', 'published')->where('published_at', '>=', now()->subDays(7)))->get()->map(fn (Result $r): string => $r->exam->name.' '.$n($r->total).'/'.$n($r->full))->implode(', ');
-        $due = (int) \App\Services\Book::dues(null, $s->id)->sum();
+        $due = (int) Book::dues(null, $s->id)->sum();
 
-        return implode(' ', array_filter(["উপস্থিত {$n($there)}/{$n($days)} দিন।", $marks ? "পরীক্ষা: $marks।" : null, $due > 0 ? 'বাকি '.\App\Support\Money::taka($due).'।' : null]));
+        return implode(' ', array_filter(["উপস্থিত {$n($there)}/{$n($days)} দিন।", $marks ? "পরীক্ষা: $marks।" : null, $due > 0 ? 'বাকি '.Money::taka($due).'।' : null]));
     }
 
     /** Numbers of birth certificates and identity cards. Every look is written down. */
@@ -193,7 +203,7 @@ class SyncController extends Controller
     {
         self::staff('notice', 'fees', 'attend');
         $all = Push::with('member')->whereIn('state', ['none'])->whereNull('shared_at')->where('created_at', '>=', now()->subDays(3))->whereHas('member', fn ($q) => $q->where('role', 'guardian'))->latest('id')->limit(300)->get();
-        $sent = \App\Models\Message::where('channel', 'share')->latest()->limit(60)->get(['event', 'address', 'body', 'created_at']);
+        $sent = Message::where('channel', 'share')->latest()->limit(60)->get(['event', 'address', 'body', 'created_at']);
 
         return response()->json(['waiting' => $all->map(fn (Push $p): array => ['id' => $p->id, 'event' => $p->event, 'name' => $p->member->name, 'phone' => $p->member->phone, 'body' => $p->body, 'student' => $p->student_id ? Student::find($p->student_id)?->uuid : null, 'at' => $p->created_at->toIso8601String()])->all(), 'sent' => $sent]);
     }
@@ -203,13 +213,13 @@ class SyncController extends Controller
     {
         self::staff('notice', 'fees', 'attend', 'teach', 'hifz');
         $s = Reach::student(Student::need($uuid));
-        $dues = \App\Services\Book::dues(null, $s->id)->filter(fn (int $n): bool => $n > 0);
-        $labels = \App\Models\Charge::whereIn('id', $dues->keys())->where('due_on', '<=', today()->addDays(10))->get();
+        $dues = Book::dues(null, $s->id)->filter(fn (int $n): bool => $n > 0);
+        $labels = Charge::whereIn('id', $dues->keys())->where('due_on', '<=', today()->addDays(10))->get();
         $body = match ($event) {
-            'due' => Messenger::text('due', ['name' => $s->name, 'months' => $labels->pluck('label')->implode(', '), 'amount' => \App\Support\Money::taka((int) $dues->only($labels->modelKeys())->sum())]),
+            'due' => Messenger::text('due', ['name' => $s->name, 'months' => $labels->pluck('label')->implode(', '), 'amount' => Money::taka((int) $dues->only($labels->modelKeys())->sum())]),
             'hifz' => Messenger::text('hifz', ['name' => $s->name, 'report' => Hifz::week($s)]),
             'weekly' => Messenger::text('weekly', ['name' => $s->name, 'report' => $this->week($s)]),
-            'absent' => Messenger::text('absent', ['name' => $s->name, 'day' => \App\Support\Money::day(today())]),
+            'absent' => Messenger::text('absent', ['name' => $s->name, 'day' => Money::day(today())]),
             default => throw new Refused('NOT_FOUND', 'পাওয়া যায়নি।', 'Not found.', 404),
         };
 
@@ -225,7 +235,7 @@ class SyncController extends Controller
         $r = Record::byUuid($uuid);
         // Opinions are read without names, so people can be honest.
         $hide = $r?->kind === 'survey';
-        $to = $r?->kind === 'notice' ? \App\Services\Notify::students($r->data['to'] ?? [])->pluck('family_id')->unique()->count() : null;
+        $to = $r?->kind === 'notice' ? Notify::students($r->data['to'] ?? [])->pluck('family_id')->unique()->count() : null;
 
         return response()->json(['of' => $to, 'seen' => $all->map(fn (Seen $s): array => ['name' => $hide ? null : ($names[$s->member_id] ?? ''), 'at' => $s->created_at?->toIso8601String(), 'data' => $s->data])->all()]);
     }
@@ -235,7 +245,7 @@ class SyncController extends Controller
         $m = self::staff();
         $all = Complaint::latest('id')->get()->filter(fn (Complaint $c): bool => in_array($m->uuid, $c->for, true) && $c->against_id !== $m->id);
         $all->isEmpty() || Audits::note('complaints.view');
-        $steps = \App\Models\ComplaintStep::whereIn('complaint_id', $all->pluck('id'))->orderBy('id')->get()->groupBy('complaint_id');
+        $steps = ComplaintStep::whereIn('complaint_id', $all->pluck('id'))->orderBy('id')->get()->groupBy('complaint_id');
         $names = Member::pluck('name', 'id');
 
         return response()->json(['complaints' => $all->map(fn (Complaint $c): array => ['uuid' => $c->uuid, 'kind' => $c->kind, 'body' => $c->body, 'about' => $c->about, 'against' => $names[$c->against_id] ?? null, 'by' => $names[$c->by_id] ?? null, 'contact' => $c->contact, 'at' => $c->created_at->toIso8601String(),

@@ -13,6 +13,7 @@ use App\Models\Record;
 use App\Models\Sheet;
 use App\Support\Defaults;
 use App\Support\Modules;
+use App\Support\Money;
 use App\Support\Tenant;
 use Carbon\CarbonImmutable;
 
@@ -23,7 +24,7 @@ class Billing
 
     public static function monthName(string $month): string
     {
-        return self::MONTHS[(int) substr($month, 5, 2) - 1].' '.\App\Support\Money::digits(substr($month, 0, 4));
+        return self::MONTHS[(int) substr($month, 5, 2) - 1].' '.Money::digits(substr($month, 0, 4));
     }
 
     public static function head(string $head): string
@@ -176,7 +177,7 @@ class Billing
                 $last = $n === count($e->fee['parts']) - 1;
                 $cut = min((int) $p['amount'], $last ? $rest : (int) (round($off * $p['amount'] / max(1, $all) / 100) * 100));
                 $rest -= $cut;
-                self::charge($e, 'course', 'part-'.($n + 1), self::head('course').', '.$g->name.', কিস্তি '.\App\Support\Money::digits((string) ($n + 1)), (int) $p['amount'], $p['on'], $why, $cut);
+                self::charge($e, 'course', 'part-'.($n + 1), self::head('course').', '.$g->name.', কিস্তি '.Money::digits((string) ($n + 1)), (int) $p['amount'], $p['on'], $why, $cut);
             }
         }
     }

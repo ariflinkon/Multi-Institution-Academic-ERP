@@ -2,8 +2,8 @@
 
 namespace App\Support;
 
-use App\Models\PlatformSetting;
 use App\Models\Institute;
+use App\Models\PlatformSetting;
 use Illuminate\Support\Facades\Cache;
 
 /** The settings of the product itself, made by a super admin in the admin of the website: its name and logo, and the message channels. */

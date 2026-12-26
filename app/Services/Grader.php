@@ -10,7 +10,6 @@ use App\Models\Group;
 use App\Models\Paper;
 use App\Models\Record;
 use App\Models\Result;
-use App\Support\Tenant;
 use Illuminate\Support\Collection;
 
 /** From marks to totals, grades and places. No board rule is fixed here: an exam carries the limits it was made with, and the institute can change them. */

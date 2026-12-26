@@ -3,14 +3,15 @@
 namespace App\Http\Controllers\Hub;
 
 use App\Http\Controllers\Controller;
+use App\Models\Institute;
 use App\Models\Login;
 use App\Models\Member;
-use App\Models\Institute;
 use App\Services\Hub;
 use App\Support\Defaults;
 use App\Support\Phone;
 use App\Support\Platform;
 use App\Support\Tenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -78,7 +79,7 @@ class AdminController extends Controller
         });
     }
 
-    private static function logins(): \Illuminate\Database\Eloquent\Builder
+    private static function logins(): Builder
     {
         return Login::with('member')->where('expires_at', '>', now())->whereHas('member', fn ($q) => $q->whereIn('role', Member::STAFF));
     }

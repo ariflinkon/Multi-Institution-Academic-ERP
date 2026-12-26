@@ -47,7 +47,7 @@ class Starter
     /** Called for a new institute, and again when a kind is added later. @param list<string> $kinds */
     public static function fill(Institute $i, array $kinds): void
     {
-        Tenant::for($i, fn () => Tenant::change(function () use ($i, $kinds): void {
+        Tenant::for($i, fn () => Tenant::change(function () use ($kinds): void {
             $branch = Branch::orderBy('id')->first();
             $year = (int) today()->format('Y');
             $row = fn (string $kind, array $data, ?string $day = null) => Record::create(['kind' => $kind, 'branch_id' => null, 'day' => $day, 'data' => $data]);

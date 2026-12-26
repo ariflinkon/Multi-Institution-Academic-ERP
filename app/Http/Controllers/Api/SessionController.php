@@ -27,6 +27,7 @@ use App\Support\Platform;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 
 /** The door: who is in, with a PIN or from the website, and what the app needs to start. */
@@ -65,7 +66,7 @@ class SessionController extends Controller
             'letters' => Look::letters($look['body'] ?? $kept['font'] ?? null, $heading), 'size' => $m->prefs['size'] ?? $look['size'] ?? 'm',
             'modules' => Modules::on($i), 'possible' => $staff ? array_map(fn (string $x): array => ['id' => $x, 'name' => Modules::ALL[$x][0]], Modules::possible($i)) : [],
             'registers' => Kinds::forApp($m), 'running' => $i->isRunning(), 'suspended' => $i->suspended_reason !== null,
-            'access' => $staff ? ['status' => $i->access['status'] ?? null, 'trial' => $i->access['trial'] ?? false, 'plan' => $i->access['plan_name'] ?? null, 'ends_at' => isset($i->access['ends_at']) ? \Illuminate\Support\Carbon::createFromTimestamp($i->access['ends_at'], config('app.timezone'))->toIso8601String() : null, 'grace_until' => $i->access['grace_until'] ?? null, 'entitlements' => $i->access['entitlements'] ?? null] : null,
+            'access' => $staff ? ['status' => $i->access['status'] ?? null, 'trial' => $i->access['trial'] ?? false, 'plan' => $i->access['plan_name'] ?? null, 'ends_at' => isset($i->access['ends_at']) ? Carbon::createFromTimestamp($i->access['ends_at'], config('app.timezone'))->toIso8601String() : null, 'grace_until' => $i->access['grace_until'] ?? null, 'entitlements' => $i->access['entitlements'] ?? null] : null,
             'warn_days' => (int) Platform::rule('warn_days'), 'plans_url' => app(Hub::class)->page('plans', $i->license ? ['license' => $i->license] : ['new_license' => '1']),
             'prefix' => $login->prefix, 'receipts' => $login->prefix ? Counter::now("receipt:$login->prefix") : 0, 'app' => $login->app,
             'templates' => $m->can('exams') || $m->can('settings') ? Grader::TEMPLATES : null, 'texts' => $staff ? array_replace(Defaults::TEXTS, array_filter((array) $i->setting('texts'))) : null, 'accounts' => Defaults::ACCOUNTS,

@@ -7,7 +7,6 @@ use App\Models\Attempt;
 use App\Models\Enrolment;
 use App\Models\Exam;
 use App\Models\Group;
-use App\Models\Member;
 use App\Models\Paper;
 use App\Models\Record;
 use App\Models\Result;
@@ -22,6 +21,7 @@ use App\Support\Money;
 use App\Support\Reach;
 use App\Support\Tenant;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /** Exams, marks, results, and tests with choices on paper or online. */
@@ -301,7 +301,7 @@ class Exams
         $a?->state === 'done' && throw new Refused('DONE', 'আপনি এই পরীক্ষা দিয়ে ফেলেছেন।', 'You have done this test already.');
         $a ??= Attempt::create(['uuid' => $d['uuid'], 'paper_id' => $p->id, 'student_id' => $s->id, 'source' => 'online', 'answers' => [], 'state' => 'open', 'started_at' => $now, 'data' => ['set' => array_key_first($p->data['sets'])]]);
         $ends = $p->minutes ? $a->started_at->copy()->addMinutes($p->minutes) : null;
-        isset($p->data['shut']) && ($ends === null || $ends->gt($p->data['shut'])) && $ends = \Illuminate\Support\Carbon::parse($p->data['shut']);
+        isset($p->data['shut']) && ($ends === null || $ends->gt($p->data['shut'])) && $ends = Carbon::parse($p->data['shut']);
         $order = array_column($p->data['sets'][$a->data['set']], 0);
         if ($p->data['shuffle'] ?? false) {
             usort($order, fn (int $x, int $y): int => crc32("$a->uuid:$x") <=> crc32("$a->uuid:$y"));

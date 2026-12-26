@@ -6,7 +6,7 @@ use App\Models\Attempt;
 use App\Models\Branch;
 use App\Models\Charge;
 use App\Models\Enrolment;
-use App\Models\Exam;
+use App\Models\Entry;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Member;
@@ -79,7 +79,7 @@ class FamilyView
             'tests' => Modules::has('online') ? self::tests($s) : [],
             'bills' => $money ? self::bills($s) : null, 'due' => $money ? (int) Book::dues(null, $s->id)->sum() : null, 'ahead' => $money ? Book::advance($s->id) : null,
             'receipts' => $money ? self::receipts($s) : null,
-            'pocket' => $guardian && Modules::has('hostel') ? (int) \App\Models\Entry::where('kind', 'pocket')->where('party', $s->uuid)->sum('amount') : null,
+            'pocket' => $guardian && Modules::has('hostel') ? (int) Entry::where('kind', 'pocket')->where('party', $s->uuid)->sum('amount') : null,
             'talks' => $guardian && Modules::has('talks') ? Talk::with('member')->where('student_id', $s->id)->where('is_active', true)->latest('id')->limit(60)->get()->reverse()->map(self::talk(...))->values()->all() : [],
             'qna' => Modules::has('qna') ? Talk::with('member')->whereIn('group_id', $ids)->where('is_active', true)->latest('id')->limit(200)->get()->reverse()->map(fn (Talk $t): array => self::talk($t) + ['group' => $groups[$t->group_id]->uuid, 'thread' => $t->thread])->values()->all() : [],
         ];

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Charge;
+use App\Models\Enrolment;
 use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Member;
@@ -10,7 +11,6 @@ use App\Models\Pay;
 use App\Models\Record;
 use App\Models\Share;
 use App\Support\Modules;
-use App\Support\Tenant;
 use Illuminate\Support\Collection;
 
 /** What a teacher earns. It is worked out with the agreement of that time and written down, so a new agreement never touches an old month. */
@@ -97,7 +97,7 @@ class Shares
         $last = date('Y-m-t', strtotime("$month-01"));
         foreach (Group::where('kind', 'batch')->where('state', 'active')->get() as $g) {
             foreach (self::contracts($g, $last, 'শিক্ষার্থী প্রতি') as $k) {
-                $n = \App\Models\Enrolment::where('group_id', $g->id)->where('state', 'active')->where('joined_on', '<=', $last)->count();
+                $n = Enrolment::where('group_id', $g->id)->where('state', 'active')->where('joined_on', '<=', $last)->count();
                 self::add($k, $g->id, $month, 'student', (int) round($n * $k->data['rate'] * 100), $n, "student:$month:$g->uuid:$k->uuid", ['students' => $n]);
             }
         }

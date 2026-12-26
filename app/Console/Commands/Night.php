@@ -18,6 +18,7 @@ use App\Support\Modules;
 use App\Support\Money;
 use App\Support\Tenant;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -66,7 +67,7 @@ class Night extends Command
             }
         }
         foreach ($reports->permits() as $p) {
-            Notify::staff('paper', 'কাগজের মেয়াদ', $p['name'].' এর মেয়াদ '.Money::day(\Illuminate\Support\Carbon::parse($p['ends'])).' পর্যন্ত।', '/records/permit', "permit:{$p['name']}:".$today->format('Y-W'), 'settings');
+            Notify::staff('paper', 'কাগজের মেয়াদ', $p['name'].' এর মেয়াদ '.Money::day(Carbon::parse($p['ends'])).' পর্যন্ত।', '/records/permit', "permit:{$p['name']}:".$today->format('Y-W'), 'settings');
         }
         foreach (Record::where('kind', 'loan')->where('is_active', true)->where('data->due', $today->subDay()->format('Y-m-d'))->get() as $r) {
             if (blank($r->data['back'] ?? null) && ($s = Student::find($r->student_id))) {

@@ -8,7 +8,9 @@ use App\Models\Group;
 use App\Models\Institute;
 use App\Models\Member;
 use App\Models\Record;
+use App\Models\Result;
 use App\Models\Student;
+use App\Support\Defaults;
 use App\Support\Modules;
 use App\Support\Tenant;
 use Illuminate\Support\Facades\Cache;
@@ -29,7 +31,7 @@ class PublicSite
     /** @return array<string, mixed> */
     private static function make(Institute $i): array
     {
-        $site = array_replace(\App\Support\Defaults::settings($i)['site'], (array) $i->setting('site'));
+        $site = array_replace(Defaults::settings($i)['site'], (array) $i->setting('site'));
         $of = fn (string $kind) => Record::where('kind', $kind)->where('is_active', true)->latest('id')->get();
         $coaching = $i->hasFamily('coaching');
         $names = Member::whereIn('role', Member::STAFF)->pluck('name', 'id');
@@ -81,7 +83,7 @@ class PublicSite
             }
             $show = (bool) Tenant::institute()->setting('show_place');
 
-            return \App\Models\Result::with('exam')->where('exam_id', $e->id)->where('group_id', $g->id)->get()->mapWithKeys(fn ($r): array => [(int) $r->data['roll'] => ['pin' => $r->pin, 'institute' => Tenant::id()] + array_diff_key(FamilyView::result($r, $show), ['uuid' => 1])])->all();
+            return Result::with('exam')->where('exam_id', $e->id)->where('group_id', $g->id)->get()->mapWithKeys(fn ($r): array => [(int) $r->data['roll'] => ['pin' => $r->pin, 'institute' => Tenant::id()] + array_diff_key(FamilyView::result($r, $show), ['uuid' => 1])])->all();
         });
         $r = $all[$roll] ?? null;
 

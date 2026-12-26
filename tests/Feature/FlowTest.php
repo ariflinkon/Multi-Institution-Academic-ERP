@@ -6,8 +6,10 @@ use App\Models\Charge;
 use App\Models\Conflict;
 use App\Models\Enrolment;
 use App\Models\Entry;
+use App\Models\Exam;
 use App\Models\Group;
 use App\Models\Member;
+use App\Models\Paper;
 use App\Models\Receipt;
 use App\Models\Record;
 use App\Models\Result;
@@ -86,9 +88,9 @@ class FlowTest extends TestCase
         $b = $this->student('রহিম নমুনা', '01722222222', [['group' => $g, 'roll' => 2]]);
         $bands = [[80, 'A+', 5], [70, 'A', 4], [33, 'D', 1], [0, 'F', 0]];
         $x = $this->act('exam.save', ['uuid' => self::id(), 'name' => 'বার্ষিক পরীক্ষা', 'kind' => 'term', 'papers' => true, 'data' => ['grading' => ['template' => 'gpa5', 'way' => 'gpa', 'bands' => $bands], 'groups' => [$g], 'parts' => [['id' => 'w', 'name' => 'লিখিত', 'full' => 100, 'pass' => 33]]]]);
-        $papers = \App\Models\Paper::all();
+        $papers = Paper::all();
         $this->assertCount(2, $papers);
-        $exam = \App\Models\Exam::first();
+        $exam = Exam::first();
         [$ea, $eb] = [$this->on($a, $g), $this->on($b, $g)];
         foreach ($papers as $p) {
             $this->refused('MARK', 'paper.marks', ['paper' => $p->uuid, 'marks' => [$ea->uuid => ['parts' => ['w' => 101]]]]);

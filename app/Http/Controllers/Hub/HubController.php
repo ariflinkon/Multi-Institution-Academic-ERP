@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Hub;
 
 use App\Http\Controllers\Controller;
+use App\Models\Institute;
 use App\Models\Login;
 use App\Models\Message;
-use App\Models\Institute;
 use App\Services\Hub;
 use App\Services\Setup;
 use App\Support\Look;

@@ -184,7 +184,7 @@ const named = (l: Row[]) => l.map((x) => ({ ...x, by_name: x.mine ? undefined : 
 function Talking() {
   const { kid: k, me, set, guardian } = useKids(), [, turn] = useState(0)
   if (!guardian) return <Home />
-  return <Page title={t('{teacher} এর সাথে বার্তা')} up="/" sub={t('{0} থেকে {1} পর্যন্ত উত্তর পাবেন। {head} এই বার্তা দেখতে পারেন।', hour(set.talk_from), hour(set.talk_to))}><Kids now={k} set={(id) => { go(`/talk/${id}`, true); turn((x) => x + 1) }} />{k.talks.length ? <Lines list={named(k.talks)} me={me.member.uuid} /> : <Empty icon="message" title={t('প্রথম বার্তা লিখুন')} />}<Write student={k.uuid} send={async (d) => { await act('talk.write', { ...d, student: k.uuid }); await pull().catch(() => {}) }} /></Page>
+  return <Page title={t('{teacher}-এর সাথে বার্তা')} up="/" sub={t('{0} থেকে {1} পর্যন্ত উত্তর পাবেন। {head} এই বার্তা দেখতে পারেন।', hour(set.talk_from), hour(set.talk_to))}><Kids now={k} set={(id) => { go(`/talk/${id}`, true); turn((x) => x + 1) }} />{k.talks.length ? <Lines list={named(k.talks)} me={me.member.uuid} /> : <Empty icon="message" title={t('প্রথম বার্তা লিখুন')} />}<Write student={k.uuid} send={async (d) => { await act('talk.write', { ...d, student: k.uuid }); await pull().catch(() => {}) }} /></Page>
 }
 function Ask({ id }: { id?: string }) {
   const { kids, me } = useKids(), on = kids.flatMap((k) => k.groups.filter((g: Row) => g.kind === 'batch').map((g: Row) => ({ g, k }))) as { g: Row; k: Row }[], x = on.find((y) => y.g.group === id) ?? on[0], [open, setOpen] = useState<string | null>(null)

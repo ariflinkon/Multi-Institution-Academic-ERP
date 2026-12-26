@@ -3,8 +3,8 @@
 namespace App\Support;
 
 use App\Models\Branch;
-use App\Models\Member;
 use App\Models\Institute;
+use App\Models\Member;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use LogicException;

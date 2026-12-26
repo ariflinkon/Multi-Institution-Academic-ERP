@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
 export type Lang = 'bn' | 'en' | 'ar'
+/** The languages that can be chosen: those with a complete list in words/. */
+export const LANGS: [Lang, string][] = [['bn', 'বাংলা']]
 let lang: Lang = 'bn'
 let dict: Record<string, string> = {}
 let own: Record<string, string> = {}

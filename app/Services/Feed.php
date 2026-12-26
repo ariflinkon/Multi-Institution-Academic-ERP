@@ -34,6 +34,7 @@ use App\Support\Kinds;
 use App\Support\Reach;
 use App\Support\Tenant;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -177,7 +178,7 @@ class Feed
         return ['rows' => $rows, 'next' => $next, 'rev' => $upto, 'scope' => $this->scope()];
     }
 
-    /** @param Collection<int, \Illuminate\Database\Eloquent\Model> $some @return list<array<string, mixed>> */
+    /** @param Collection<int, Model> $some @return list<array<string, mixed>> */
     private function rows(string $name, Collection $some): array
     {
         $extra = match ($name) {

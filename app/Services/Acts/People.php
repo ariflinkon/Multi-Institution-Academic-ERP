@@ -9,6 +9,7 @@ use App\Models\Enrolment;
 use App\Models\Exam;
 use App\Models\Family;
 use App\Models\Group;
+use App\Models\Login;
 use App\Models\Member;
 use App\Models\Record;
 use App\Models\Result;
@@ -29,6 +30,8 @@ use App\Support\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /** Students, families, staff, groups, and who is in which group. */
 class People
@@ -130,7 +133,7 @@ class People
                 if ($phone && Student::where('name', trim($r['name']))->whereIn('family_id', Family::where('phone', $phone)->select('id'))->exists()) {
                     throw new Refused('THERE', 'এই নাম ও মোবাইল আগেই আছে', 'This name with this number is there already');
                 }
-                $s = $this->student(array_filter(['uuid' => (string) \Illuminate\Support\Str::uuid(), 'name' => mb_substr((string) $r['name'], 0, 120), 'name_en' => $r['name_en'] ?? null, 'gender' => self::gender($r['gender'] ?? null), 'born_on' => $born, 'code' => $r['code'] ?? null, 'guardian' => $r['guardian'] ?? null, 'father' => $r['father'] ?? null, 'mother' => $r['mother'] ?? null, 'phone' => $phone, 'address' => $r['address'] ?? null, 'data' => array_filter(['blood' => $r['blood'] ?? null])], fn ($v): bool => $v !== null && $v !== ''), $at);
+                $s = $this->student(array_filter(['uuid' => (string) Str::uuid(), 'name' => mb_substr((string) $r['name'], 0, 120), 'name_en' => $r['name_en'] ?? null, 'gender' => self::gender($r['gender'] ?? null), 'born_on' => $born, 'code' => $r['code'] ?? null, 'guardian' => $r['guardian'] ?? null, 'father' => $r['father'] ?? null, 'mother' => $r['mother'] ?? null, 'phone' => $phone, 'address' => $r['address'] ?? null, 'data' => array_filter(['blood' => $r['blood'] ?? null])], fn ($v): bool => $v !== null && $v !== ''), $at);
                 if ($g) {
                     // Who came long ago is not asked for an admission fee again.
                     $this->join(['student' => $s['student'], 'group' => $g->uuid, 'roll' => is_numeric($r['roll'] ?? null) ? (int) $r['roll'] : null, 'quiet' => true], $at);
@@ -145,7 +148,7 @@ class People
                 if ($e->reason === 'PACKAGE_FULL') {
                     break;
                 }
-            } catch (\Illuminate\Validation\ValidationException $e) {
+            } catch (ValidationException $e) {
                 $bad[] = ['row' => $r['_row'] ?? $n + 1, 'name' => $r['name'] ?? '', 'bn' => 'কিছু ঘরের লেখা ঠিক নয়: '.implode(', ', array_keys($e->errors())), 'en' => implode(' ', $e->validator->errors()->all())];
             }
         }
@@ -194,7 +197,7 @@ class People
                 $m->fill(['name' => $s->name, 'phone' => Phone::clean($s->data['own_phone'] ?? null), 'is_active' => true])->save();
             } elseif ($m) {
                 $m->update(['is_active' => false]);
-                \App\Models\Login::where('member_id', $m->id)->delete();
+                Login::where('member_id', $m->id)->delete();
             }
         }
         Audits::note('student.consent', $s->uuid, ['what' => $d['what'], 'yes' => $d['yes'], 'by' => $d['by'] ?? null]);
@@ -489,7 +492,7 @@ class People
         $m->fill(['branch_id' => isset($d['branch']) ? Branch::need($d['branch'])->id : ($m->branch_id ?? Tenant::branch()->id), 'role' => $d['role'], 'name' => $d['name'], 'phone' => $phone, 'staff_no' => $d['staff_no'] ?? $m->staff_no ?? 'S'.Counter::next('staff'), 'is_active' => $d['is_active'] ?? true, 'rights' => array_key_exists('rights', $d) ? array_intersect_key($d['rights'] ?? [], Member::RIGHTS) : $m->rights, 'data' => ($d['data'] ?? []) + ($m->data ?? [])]);
         self::seal($m, $d);
         $m->save();
-        $m->is_active || \App\Models\Login::where('member_id', $m->id)->delete();
+        $m->is_active || Login::where('member_id', $m->id)->delete();
         Audits::note('member.save', $m->uuid, ['role' => $m->role, 'active' => $m->is_active, 'before' => $was]);
 
         return ['member' => $m->uuid, 'staff_no' => $m->staff_no];
@@ -510,7 +513,7 @@ class People
             }
             $pin = Doors::newPin();
             $m->forceFill(['pin' => Hash::make($pin), 'pin_first' => true, 'pin_misses' => 0, 'pin_locked_until' => null])->save();
-            \App\Models\Login::where('member_id', $m->id)->delete();
+            Login::where('member_id', $m->id)->delete();
             $s = $m->student_id ? Student::find($m->student_id) : null;
             $slips[] = ['name' => $m->name, 'role' => $m->role, 'login' => $m->phone ?? $s?->code ?? $m->staff_no, 'pin' => $pin, 'phone' => $m->phone, 'children' => $m->role === 'guardian' ? Student::where('family_id', $m->family_id)->pluck('name')->all() : []];
         }

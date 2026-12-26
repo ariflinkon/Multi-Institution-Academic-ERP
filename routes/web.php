@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\EntryController;
 use App\Http\Controllers\Api\PublicController;
+use App\Http\Controllers\EntryController;
 use App\Http\Controllers\MachineController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;

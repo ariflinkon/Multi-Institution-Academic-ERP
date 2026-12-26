@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\Record;
 use App\Support\Defaults;
 use App\Support\Tenant;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +24,7 @@ class Book
     }
 
     /** Bills that are not settled. */
-    public static function open(): \Illuminate\Database\Query\Builder
+    public static function open(): Builder
     {
         return DB::table('charges as o')->where('o.institute_id', Tenant::id())->whereRaw('o.amount - o.discount + (select coalesce(sum(x.amount), 0) from changes x where x.charge_id = o.id) - (select coalesce(sum(p.amount), 0) from pays p where p.charge_id = o.id) <> 0')->select('o.id');
     }

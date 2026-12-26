@@ -11,14 +11,17 @@ use App\Models\Enrolment;
 use App\Models\Group;
 use App\Models\Institute;
 use App\Models\Member;
+use App\Models\Message;
 use App\Models\Push;
 use App\Models\Record;
 use App\Models\Share;
+use App\Models\StaffDay;
 use App\Models\Student;
 use App\Models\Talk;
 use App\Services\Billing;
 use App\Services\Book;
 use App\Services\Notify;
+use App\Services\Shares;
 use App\Support\Audits;
 use App\Support\Counter;
 use App\Support\Fields;
@@ -28,6 +31,7 @@ use App\Support\Look;
 use App\Support\Modules;
 use App\Support\Money;
 use App\Support\Phone;
+use App\Support\Platform;
 use App\Support\Reach;
 use App\Support\Tenant;
 use Carbon\CarbonImmutable;
@@ -197,7 +201,7 @@ class Office
                 $old === null && Notify::staff('leave', 'ছুটির আবেদন', $m->name.': '.$x['why'], '/records/staffleave', "staffleave:$r->uuid", 'staff');
                 if ($turned && $r->state === 'yes') {
                     for ($d = CarbonImmutable::parse($x['from']); $d->format('Y-m-d') <= $x['to'] && $d->diffInDays($x['from'], true) < 200; $d = $d->addDay()) {
-                        \App\Models\StaffDay::updateOrCreate(['member_id' => $m->id, 'day' => $d->format('Y-m-d')], ['state' => 'E', 'note' => $x['type']]);
+                        StaffDay::updateOrCreate(['member_id' => $m->id, 'day' => $d->format('Y-m-d')], ['state' => 'E', 'note' => $x['type']]);
                     }
                 }
                 $turned && $r->state !== 'waiting' && Notify::write(collect([$m]), 'leave', 'ছুটির আবেদন', $r->state === 'yes' ? 'মঞ্জুর হয়েছে।' : 'মঞ্জুর হয়নি।', '/', "staffleave:$r->uuid:$r->state");
@@ -379,7 +383,7 @@ class Office
             $g = Reach::group(Group::need($d['group']));
             $t = Talk::create(['uuid' => $d['uuid'], 'group_id' => $g->id, 'thread' => $d['thread'] ?? null, 'member_id' => $me->id, 'side' => $me->isStaff() ? 'staff' : 'home', 'body' => $d['body'], 'file' => $d['file'] ?? null]);
             if (! $me->isStaff()) {
-                Notify::write(Member::whereIn('uuid', \App\Services\Shares::teachers($g))->get(), 'talk', 'নতুন প্রশ্ন', "$g->name: ".mb_substr($d['body'], 0, 120), '/qna/'.$g->uuid, "talk:$t->uuid");
+                Notify::write(Member::whereIn('uuid', Shares::teachers($g))->get(), 'talk', 'নতুন প্রশ্ন', "$g->name: ".mb_substr($d['body'], 0, 120), '/qna/'.$g->uuid, "talk:$t->uuid");
             } elseif (isset($d['thread']) && ($asked = Talk::byUuid($d['thread'])) && $asked->member_id !== $me->id) {
                 Notify::write(Member::whereKey($asked->member_id)->get(), 'talk', 'প্রশ্নের উত্তর', mb_substr($d['body'], 0, 200), '/qna/'.$g->uuid, "talk:$t->uuid");
             }
@@ -457,7 +461,7 @@ class Office
         $d = In::check($d, ['ids' => 'nullable|array|max:100', 'ids.*' => 'integer', 'by' => 'required|in:whatsapp,sms,phone', 'event' => 'nullable|string|max:20', 'student' => 'nullable|uuid', 'body' => 'nullable|string|max:400', 'to' => 'nullable|string|max:20']);
         Push::whereIn('id', $d['ids'] ?? [])->update(['shared_at' => now(), 'shared_by' => $d['by']]);
         if (isset($d['event'])) {
-            \App\Models\Message::create(['id' => (string) Str::uuid(), 'channel' => 'share', 'event' => $d['event'], 'address' => Phone::clean($d['to'] ?? null) ?? '', 'body' => $d['body'] ?? '', 'state' => 'sent', 'month' => now()->format('Y-m'), 'ref' => isset($d['student']) ? 'student:'.$d['student'] : null]);
+            Message::create(['id' => (string) Str::uuid(), 'channel' => 'share', 'event' => $d['event'], 'address' => Phone::clean($d['to'] ?? null) ?? '', 'body' => $d['body'] ?? '', 'state' => 'sent', 'month' => now()->format('Y-m'), 'ref' => isset($d['student']) ? 'student:'.$d['student'] : null]);
         }
 
         return ['ok' => true];
@@ -526,7 +530,7 @@ class Office
         $me = Tenant::member();
         if (isset($d['kinds']) && $d['kinds'] !== $i->kinds) {
             $me?->role === 'owner' || Reach::no();
-            $closed = array_diff($d['kinds'], $i->kinds, \App\Support\Platform::openKinds());
+            $closed = array_diff($d['kinds'], $i->kinds, Platform::openKinds());
             $closed && throw new Refused('KIND', 'এই ধরনে এখন নতুন করে যুক্ত হওয়া বন্ধ আছে।', 'This kind is closed for new customers.');
             $i->kinds = array_values(array_unique($d['kinds']));
         }

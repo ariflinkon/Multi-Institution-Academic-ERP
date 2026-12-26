@@ -1,0 +1,6 @@
+<!-- The own sign: an attendance register with a tick. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="3.6" android:strokeLineJoin="round" android:pathData="M36,34h36v40h-36z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.6" android:pathData="M46,34v40" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="4.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M51.5,55l5.6,6l9.6,-13.6" />
+</vector>

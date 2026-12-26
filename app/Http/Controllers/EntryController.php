@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Institute;
 use App\Models\Login;
 use App\Models\Member;
-use App\Models\Institute;
 use App\Services\Doors;
 use App\Services\Hub;
 use App\Support\Platform;

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Enrolment;
+use App\Models\Group;
 use App\Models\Member;
 use App\Models\Push;
 use App\Models\Student;
@@ -55,7 +56,7 @@ class Notify
         $type = $to['type'] ?? 'all';
         $q = Student::whereIn('state', ['active']);
         if ($type === 'groups') {
-            $q->whereIn('id', Enrolment::whereIn('state', ['active', 'paused'])->whereIn('group_id', \App\Models\Group::whereIn('uuid', $to['ids'] ?? [])->select('id'))->select('student_id'));
+            $q->whereIn('id', Enrolment::whereIn('state', ['active', 'paused'])->whereIn('group_id', Group::whereIn('uuid', $to['ids'] ?? [])->select('id'))->select('student_id'));
         } elseif ($type === 'students') {
             $q->whereIn('uuid', $to['ids'] ?? []);
         } elseif ($type === 'due') {

@@ -2,8 +2,8 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "geckox/academy",
     "type": "project",
-    "description": "Restaurant and fast food software of GeckoX",
-    "keywords": ["restaurant", "pos"],
+    "description": "School, madrasa, kindergarten and coaching software of GeckoX",
+    "keywords": ["school", "madrasa", "coaching"],
     "license": "proprietary",
     "require": {
         "php": "^8.3",

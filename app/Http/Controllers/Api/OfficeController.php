@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\Refused;
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Enrolment;
 use App\Models\File;
 use App\Models\Institute;
@@ -192,7 +193,7 @@ class OfficeController extends Controller
         $i = Tenant::institute();
         $month = now()->format('Y-m');
 
-        return response()->json(['students' => [Student::where('state', 'active')->count(), $i->allows('max_students')], 'users' => [Member::whereIn('role', Member::STAFF)->where('is_active', true)->count(), $i->allows('max_users')], 'branches' => [\App\Models\Branch::where('is_active', true)->count(), $i->allows('max_branches')],
+        return response()->json(['students' => [Student::where('state', 'active')->count(), $i->allows('max_students')], 'users' => [Member::whereIn('role', Member::STAFF)->where('is_active', true)->count(), $i->allows('max_users')], 'branches' => [Branch::where('is_active', true)->count(), $i->allows('max_branches')],
             'files' => [(int) File::sum('bytes'), $i->allows('storage_gb') === null ? null : (int) ($i->allows('storage_gb') * 1073741824)], 'backup_at' => $i->backup_at?->toIso8601String(), 'delete_at' => $i->delete_requested_at?->toIso8601String(),
             'channels' => collect(Platform::allowed($i))->except('share')->map(fn (array $c, string $name): array => ['name' => $name, 'used' => Message::where('channel', $name)->where('month', $month)->whereNotIn('state', ['failed', 'test'])->count(), 'quota' => $c['quota']])->values(), 'referral' => ['code' => $i->code, 'percent' => (int) Platform::rule('referral_percent'), 'by' => $i->setting('referred_by')]]);
     }

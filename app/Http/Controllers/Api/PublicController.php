@@ -24,6 +24,7 @@ use App\Services\Notify;
 use App\Services\PublicSite;
 use App\Services\Reports;
 use App\Support\Fields;
+use App\Support\Look;
 use App\Support\Platform;
 use App\Support\Tenant;
 use Illuminate\Http\JsonResponse;
@@ -38,7 +39,7 @@ class PublicController extends Controller
     /** @return array<string, mixed> */
     private static function face(Institute $i): array
     {
-        return ['uuid' => $i->uuid, 'slug' => $i->slug, 'name' => $i->name, 'name_en' => $i->name_en, 'name_ar' => $i->name_ar, 'phone' => $i->phone, 'address' => $i->address, 'logo' => $i->logoUrl(), 'families' => $i->families(), 'letters' => \App\Support\Look::letters($i->setting('look')['body'] ?? null, $i->setting('look')['heading'] ?? (in_array($i->families()[0], ['kg', 'coaching'], true) ? 'baloo' : null))];
+        return ['uuid' => $i->uuid, 'slug' => $i->slug, 'name' => $i->name, 'name_en' => $i->name_en, 'name_ar' => $i->name_ar, 'phone' => $i->phone, 'address' => $i->address, 'logo' => $i->logoUrl(), 'families' => $i->families(), 'letters' => Look::letters($i->setting('look')['body'] ?? null, $i->setting('look')['heading'] ?? (in_array($i->families()[0], ['kg', 'coaching'], true) ? 'baloo' : null))];
     }
 
     private static function open(string $slug): Institute

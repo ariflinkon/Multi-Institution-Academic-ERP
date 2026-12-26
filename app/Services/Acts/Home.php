@@ -3,6 +3,7 @@
 namespace App\Services\Acts;
 
 use App\Exceptions\Refused;
+use App\Models\Group;
 use App\Models\Lesson;
 use App\Models\Record;
 use App\Models\Seen;
@@ -55,7 +56,7 @@ class Home
         }
         // What the guardian asks for carries the yes of the guardian already.
         $state = in_array($kind, ['medicine', 'outing'], true) ? 'yes' : (array_key_first(Kinds::STATES[$kind] ?? []) ?? null);
-        $r = Record::create(['uuid' => $d['uuid'], 'kind' => $kind, 'student_id' => $s->id, 'branch_id' => $s->branch_id, 'group_id' => isset($data['group']) ? \App\Models\Group::need($data['group'])->id : null, 'day' => substr($data['from'] ?? $data['out'] ?? $at->format('Y-m-d'), 0, 10), 'state' => $state, 'member_id' => $me->id, 'data' => $data + ($state === 'yes' ? ['yes_by' => $me->name, 'yes_at' => $at->format('Y-m-d H:i')] : [])]);
+        $r = Record::create(['uuid' => $d['uuid'], 'kind' => $kind, 'student_id' => $s->id, 'branch_id' => $s->branch_id, 'group_id' => isset($data['group']) ? Group::need($data['group'])->id : null, 'day' => substr($data['from'] ?? $data['out'] ?? $at->format('Y-m-d'), 0, 10), 'state' => $state, 'member_id' => $me->id, 'data' => $data + ($state === 'yes' ? ['yes_by' => $me->name, 'yes_at' => $at->format('Y-m-d H:i')] : [])]);
         [$title, $right, $link] = match ($kind) {
             'claim' => ['টাকা জমার তথ্য এসেছে', 'fees', '/records/claim'], 'leave' => ['ছুটির আবেদন', 'students', '/records/leave'], 'pickup' => ['নেওয়ার নতুন মানুষ', 'gate', '/records/pickup'],
             'extraask' => ['অতিরিক্ত ক্লাসের আবেদন', 'students', '/records/extraask'], 'medicine' => ['ওষুধের অনুমতি', 'gate', '/records/medicine'], 'outing' => ['বের হওয়ার আবেদন', 'hostel', '/records/outing'], default => [null, null, null],
@@ -72,6 +73,7 @@ class Home
         $me = Tenant::member();
         if (isset($d['what'])) {
             $s = Reach::student(Student::need($d['student'] ?? null));
+            $d['what'] === 'login' && $d['yes'] && ! Tenant::institute()->setting('student_login') && throw new Refused('OFF', 'এই প্রতিষ্ঠানে শিক্ষার্থীর নিজের লগইন বন্ধ আছে।', 'Logins of students are switched off here.');
             // A grown-up decides alone, and nobody else for them.
             $me->role === 'guardian' && ! Notify::adult($s) || ($me->role === 'student' && Notify::adult($s)) || throw new Refused('WHO', 'এই সম্মতি ১৮ বছরের কম হলে অভিভাবক, নইলে শিক্ষার্থী নিজে দেবে।', 'Under 18 the guardian decides, after that the student.', 403);
 
