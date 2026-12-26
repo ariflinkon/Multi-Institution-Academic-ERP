@@ -31,10 +31,10 @@ class PublicSite
     {
         $site = array_replace(\App\Support\Defaults::settings($i)['site'], (array) $i->setting('site'));
         $of = fn (string $kind) => Record::where('kind', $kind)->where('is_active', true)->latest('id')->get();
-        $coaching = $i->is('coaching');
+        $coaching = $i->hasFamily('coaching');
         $names = Member::whereIn('role', Member::STAFF)->pluck('name', 'id');
         $batches = $coaching ? Group::where('kind', 'batch')->where('state', 'active')->orderBy('starts_on')->get() : collect();
-        $taken = Enrolment::whereIn('group_id', $batches->modelKeys())->whereIn('state', ['active', 'paused'])->selectRaw('group_id, count(*) as n')->groupBy('group_id')->pluck('n', 'group_id');
+        $taken = Enrolment::whereIn('group_id', $batches->pluck('id'))->whereIn('state', ['active', 'paused'])->selectRaw('group_id, count(*) as n')->groupBy('group_id')->pluck('n', 'group_id');
 
         return [
             'about' => $site['about'], 'head_word' => $site['head_word'], 'map' => $site['map'], 'facebook' => $site['facebook'], 'youtube' => $site['youtube'],

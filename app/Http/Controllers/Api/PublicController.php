@@ -98,7 +98,7 @@ class PublicController extends Controller
         Tenant::change(function () use ($kind, $clean, $g, $no, $i, $request): void {
             Record::where('kind', $kind)->where('created_at', '>=', now()->subDay())->where('data->phone', $clean['phone'])->count() < 5 || throw new Refused('MANY', 'এই নম্বর থেকে আজ আর আবেদন নেওয়া যাচ্ছে না। অফিসে ফোন করুন।', 'Too many applications from this number today.', 429);
             $r = Record::create(['kind' => $kind, 'state' => 'new', 'day' => today()->format('Y-m-d'), 'group_id' => $g?->id, 'data' => $clean + ['no' => $no, 'batch' => $request->input('batch')]]);
-            Notify::staff('ask', $i->is('coaching') && $kind === 'lead' ? 'নতুন ভর্তির খোঁজ' : 'নতুন ভর্তির আবেদন', $clean['name'], "/records/$kind", "apply:$r->uuid", $kind === 'lead' ? 'leads' : 'students');
+            Notify::staff('ask', $i->hasFamily('coaching') && $kind === 'lead' ? 'নতুন ভর্তির খোঁজ' : 'নতুন ভর্তির আবেদন', $clean['name'], "/records/$kind", "apply:$r->uuid", $kind === 'lead' ? 'leads' : 'students');
         });
 
         return response()->json(['ok' => true, 'no' => $no]);

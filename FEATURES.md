@@ -1,6 +1,6 @@
 # START HERE: hand-over for whoever continues
 
-State on 2026-12-26. Branch `claude/project-thread-hncv5b` (the only branch). **The app in `ui/` is complete, type-checks and builds. The server has never been migrated, run or tested, and nothing is live.** The owner's original request (150 features, design and safety rules) is not in this repository: ask the owner for that message and read it first.
+State on 2026-12-26. Branch `claude/project-thread-hncv5b` (the only branch). **The app in `ui/` is complete, type-checks and builds. The migrations run and `vendor/bin/phpunit` covers the main ways of work (`tests/Feature/FlowTest.php`); `npx vitest run` in `ui/` covers the OMR reader. The app has never been opened in a browser against the server, and nothing is live.** The owner's original request (150 features, design and safety rules) is not in this repository: ask the owner for that message and read it first.
 
 ## Done (written, never run)
 - Server, Laravel 13 / PHP 8.3: `config/academy.php`, `database/migrations`, `app/Models`, `app/Support` (modules, registers in `Kinds.php`, defaults), `app/Services` (writes go through `Desk::ACTS` into `Services/Acts/*`), API + hub controllers, attendance machines, commands, `routes`, `resources/worker.js`.
@@ -11,7 +11,7 @@ State on 2026-12-26. Branch `claude/project-thread-hncv5b` (the only branch). **
 - `deploy/`, `.env.example`, `.github/workflows`, `ui/android`: present, but text, names and the launcher icon still need checking.
 
 ## Not started
-1. Server: migrations, `php artisan serve` and the tests have not been run.
+1. Open the app in a browser against the server and go through the screens once.
 2. `ui/src/words/en.ts` and `ar.ts` are empty (default export: Bangla text => translation, for every `t('…')`). Until then English and Arabic show Bangla.
 3. Tests, `docs/`, README, `composer update --lock`.
 4. GeckoX-Business-Hub (nothing changed): product `geckox-academy` in `config/tools.php`, settings form, four landing pages, product entry, and several licences for one owner (`licenses` list in `app/Services/OnlineTools.php` and `Api/ToolApiController.php`; `?license=` and `?new_license=1` in `ToolController::plans()`). Follow commit `a3d2c6f` there.

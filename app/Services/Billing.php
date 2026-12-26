@@ -105,7 +105,7 @@ class Billing
     private static function part(Enrolment $e, CarbonImmutable $first, CarbonImmutable $last, string $by): float
     {
         $days = 0;
-        $start = $by === 'calendar' && ($e->fee['prorate'] ?? Tenant::institute()->is('coaching')) && $e->joined_on->gt($first) ? CarbonImmutable::parse($e->joined_on) : $first;
+        $start = $by === 'calendar' && ($e->fee['prorate'] ?? Tenant::institute()->hasFamily('coaching')) && $e->joined_on->gt($first) ? CarbonImmutable::parse($e->joined_on) : $first;
         $off = [...($e->data['pauses'] ?? []), ...Record::where('kind', 'closure')->where('data->how', 'less')->get()->pluck('data')->all()];
         for ($d = $start; $d->lte($last); $d = $d->addDay()) {
             $free = collect($off)->contains(fn (array $p): bool => $p['from'] <= $d->format('Y-m-d') && ($p['to'] ?? '9999') >= $d->format('Y-m-d'));

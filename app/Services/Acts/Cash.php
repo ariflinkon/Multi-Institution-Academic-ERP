@@ -51,7 +51,7 @@ class Cash
             : Student::whereIn('uuid', $d['students'] ?? [])->get()->map(fn (Student $s) => Enrolment::where('student_id', $s->id)->whereIn('state', ['active', 'paused', 'waiting'])->orderBy('id')->first() ?? Enrolment::where('student_id', $s->id)->latest('id')->first())->filter();
         // The rule about paying for admission again. The words and the text come from the admin, because the rule can change.
         $words = array_filter(array_map(trim(...), explode(',', (string) Platform::rule('readmission_words'))));
-        if (! ($d['sure'] ?? false) && ! Tenant::institute()->is('coaching') && (Str::contains(mb_strtolower($d['label']), array_map(mb_strtolower(...), $words)) || $d['head'] === 'admission') && $on->contains(fn (Enrolment $e): bool => Enrolment::where('student_id', $e->student_id)->where('id', '<', $e->id)->where('state', 'done')->exists())) {
+        if (! ($d['sure'] ?? false) && ! Tenant::institute()->hasFamily('coaching') && (Str::contains(mb_strtolower($d['label']), array_map(mb_strtolower(...), $words)) || $d['head'] === 'admission') && $on->contains(fn (Enrolment $e): bool => Enrolment::where('student_id', $e->student_id)->where('id', '<', $e->id)->where('state', 'done')->exists())) {
             throw new Refused('READMISSION', (string) Platform::rule('readmission_text'), 'The rules may not allow a fee for admission again. Check the newest one.', 422, ['ask' => true]);
         }
         $made = 0;
@@ -105,7 +105,7 @@ class Cash
         $d = In::check($d, ['uuid' => 'required|uuid', 'no' => 'nullable|string|max:24', 'account' => 'required|string|max:60', 'trx' => 'nullable|string|max:80', 'note' => 'nullable|string|max:200', 'claim' => 'nullable|uuid',
             'lines' => 'present|array|max:200', 'lines.*.charge' => 'required|uuid', 'lines.*.amount' => 'required|integer|between:1,1000000000', 'ahead' => 'nullable|array|max:20', 'ahead.*.student' => 'required|uuid', 'ahead.*.amount' => 'required|integer|between:1,1000000000']);
         $account = Book::account($d['account']);
-        if ($account === 'cash' && Tenant::institute()->setting('bank_only') && ! Tenant::institute()->is('coaching')) {
+        if ($account === 'cash' && Tenant::institute()->setting('bank_only') && ! Tenant::institute()->hasFamily('coaching')) {
             throw new Refused('BANK_ONLY', 'এই প্রতিষ্ঠানে ফি শুধু ব্যাংক বা অনলাইনে নেওয়া হয়।', 'Fees are only taken by bank or online here.');
         }
         $charges = Charge::with('student')->whereIn('uuid', array_column($d['lines'], 'charge'))->get()->keyBy('uuid');

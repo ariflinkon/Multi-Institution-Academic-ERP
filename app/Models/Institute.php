@@ -48,7 +48,7 @@ class Institute extends Model
         return Modules::families($this->kinds);
     }
 
-    public function is(string $family): bool
+    public function hasFamily(string $family): bool
     {
         return in_array($family, $this->families(), true);
     }

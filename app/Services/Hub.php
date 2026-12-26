@@ -95,7 +95,7 @@ class Hub
         $now = fn (Institute $i): ?array => $given->contains($i->license) ? $all[$i->license] : null;
         foreach ($all->except($given->all())->filter($runs)->sortBy('trial') as $license => $a) {
             $wants = $institutes->filter(fn (Institute $i): bool => ! $runs($now($i)) || ($now($i)['trial'] && ! $a['trial']))
-                ->sortBy(fn (Institute $i): array => [(int) ! $i->is(explode('-', (string) $a['plan'])[0]), (int) ($now($i) !== null), $i->id])->first();
+                ->sortBy(fn (Institute $i): array => [(int) ! $i->hasFamily(explode('-', (string) $a['plan'])[0]), (int) ($now($i) !== null), $i->id])->first();
             if ($wants !== null) {
                 $given = $given->reject(fn (string $l): bool => $l === $wants->license)->push($license);
                 $wants->license = $license;
