@@ -1,0 +1,17 @@
+/*
+ * The one place for colours, letters, sizes and spaces of the cloud and of the phone app.
+ * --main comes from the admin of the website and --kin from the kind of institute (theme() in lib/theme.ts writes both).
+ */
+:root {
+  --main: #2a3150; --main-deep: #1c2138; --main-soft: #e6e8f0; --on-main: #ffffff;
+  --kin: #2456a6; --kin-2: #2456a6; --kin-soft: #e7eefa; --on-kin: #ffffff;
+  --ink: #17211c; --ink-2: #4d5a53; --ink-3: #6b766f;
+  --ground: #f4f6f5; --paper: #ffffff; --rule: #dbe1de; --rule-2: #c3ccc7; --margin: #c98a86;
+  --good: #2f8f4e; --good-ink: #1f6d39; --good-soft: #e3f2e8;
+  --mid: #e0a100; --mid-ink: #7a5600; --mid-soft: #fbf1d3;
+  --bad: #b3261e; --bad-ink: #9a1d16; --bad-soft: #f9e4e2;
+  --body: 'Google Sans', sans-serif; --head: 'Google Sans', sans-serif; --arabic: 'Noto Naskh Arabic', serif;
+  --s1: .25rem; --s2: .5rem; --s3: .75rem; --s4: 1rem; --s5: 1.5rem; --s6: 2rem; --s7: 3rem;
+  --t-s: .875rem; --t-m: 1rem; --t-l: 1.1875rem; --t-xl: 1.5rem; --t-xxl: 2rem;
+  --touch: 48px; --corner: 4px; --line: 1.6;
+}

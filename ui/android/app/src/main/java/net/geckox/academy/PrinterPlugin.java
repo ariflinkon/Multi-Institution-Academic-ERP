@@ -27,6 +27,8 @@ import android.print.PrintDocumentAdapter;
 import android.print.PrintDocumentInfo;
 import android.print.PrintManager;
 import android.util.Base64;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import androidx.core.content.ContextCompat;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -47,11 +49,13 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** Paper: an A4 page through the print window of the phone, and slips on small printers by Bluetooth, by the Wi-Fi of the institute (port 9100) and by USB. Nothing of it needs the internet. */
-@CapacitorPlugin(name = "Printer", permissions = { @Permission(alias = "bluetooth", strings = { Manifest.permission.BLUETOOTH_CONNECT }) })
+@CapacitorPlugin(name = "Printer", permissions = { @Permission(alias = "bluetooth", strings = { Manifest.permission.BLUETOOTH_CONNECT }), @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS }) })
 public class PrinterPlugin extends Plugin {
 
     /** The serial port every ESC/POS printer offers. */
     private static final UUID SERIAL = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
+    /** Kept until the next one, or it would be thrown away while it prints. */
+    private WebView page;
     private final ExecutorService line = Executors.newSingleThreadExecutor();
 
     @PluginMethod
@@ -65,7 +69,59 @@ public class PrinterPlugin extends Plugin {
         });
     }
 
-    /** A printer in the network of the institute. The kitchen gets its tickets this way also when the internet is down. */
+    /** A page of the app as it would be printed by a browser: marksheets, cards, registers. The same window saves it as a PDF. */
+    @PluginMethod
+    public void html(PluginCall call) {
+        String name = call.getString("name", "Page");
+        String html = call.getString("html", "");
+        boolean wide = Boolean.TRUE.equals(call.getBoolean("wide", false));
+        getActivity().runOnUiThread(() -> {
+            page = new WebView(getActivity());
+            page.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    // The letters need a moment after the page itself.
+                    view.postDelayed(() -> {
+                        PrintManager manager = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                        PrintAttributes.MediaSize size = wide ? PrintAttributes.MediaSize.ISO_A4.asLandscape() : PrintAttributes.MediaSize.ISO_A4;
+                        manager.print(name, view.createPrintDocumentAdapter(name), new PrintAttributes.Builder().setMediaSize(size).build());
+                        call.resolve();
+                    }, 700);
+                }
+            });
+            page.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null);
+        });
+    }
+
+    /** From now on the phone asks for news in the background with this key; without a key it stops. */
+    @PluginMethod
+    public void news(PluginCall call) {
+        String key = call.getString("key");
+        if (key == null) {
+            NewsJob.stop(getContext());
+            call.resolve();
+            return;
+        }
+        NewsJob.kept(getContext()).edit().putString("url", call.getString("url")).putString("key", key).apply();
+        NewsJob.start(getContext());
+        if (Build.VERSION.SDK_INT >= 33 && getPermissionState("notifications") != PermissionState.GRANTED) requestPermissionForAlias("notifications", call, "asked");
+        else call.resolve();
+    }
+
+    @PermissionCallback
+    private void asked(PluginCall call) {
+        call.resolve();
+    }
+
+    /** The page a notification leads to, once. */
+    @PluginMethod
+    public void link(PluginCall call) {
+        String link = getActivity().getIntent().getStringExtra("link");
+        getActivity().getIntent().removeExtra("link");
+        call.resolve(new JSObject().put("link", link));
+    }
+
+    /** A printer in the network of the institute. It works also when the internet is down. */
     @PluginMethod
     public void net(PluginCall call) {
         String[] where = call.getString("address", "").split(":");
@@ -82,7 +138,7 @@ public class PrinterPlugin extends Plugin {
                 socket.shutdownOutput();
                 call.resolve();
             } catch (IOException | NumberFormatException e) {
-                call.reject("প্রিন্টার সাড়া দেয়নি। ফোন দোকানের Wi-Fi-তে আছে কি না দেখুন।", e);
+                call.reject("প্রিন্টার সাড়া দেয়নি। ফোন প্রতিষ্ঠানের Wi-Fi-তে আছে কি না দেখুন।", e);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 call.reject("প্রিন্ট থেমে গেছে।", e);

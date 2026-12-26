@@ -7,12 +7,12 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-/** Removes one restaurant with everything it ever wrote. The ledgers are locked against every other delete. */
+/** Removes one institute with everything it ever wrote. The ledgers are locked against every other delete. */
 class Forget extends Command
 {
-    protected $signature = 'academy:forget {id : the number of the restaurant} {--yes : do not ask}';
+    protected $signature = 'academy:forget {id : the number of the institute} {--yes : do not ask}';
 
-    protected $description = 'Deletes one restaurant and all of its data for good';
+    protected $description = 'Deletes one institute and all of its data for good';
 
     public function handle(): int
     {

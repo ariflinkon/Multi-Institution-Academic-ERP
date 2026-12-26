@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Login;
 use App\Models\Message;
 use App\Models\Institute;
+use App\Services\Hub;
 use App\Services\Setup;
 use App\Support\Look;
+use App\Support\Modules;
 use App\Support\Phone;
 use App\Support\Picture;
 use App\Support\Platform;
@@ -33,8 +35,10 @@ class HubController extends Controller
         $en = $request->input('locale') === 'en';
 
         return response()->json(['ready' => false, 'member' => false, 'fields' => [
-            ['name' => 'phone', 'type' => 'text', 'label' => $en ? 'Phone number of the restaurant' : 'রেস্টুরেন্টের মোবাইল নম্বর', 'hint' => $en ? 'It stands on every bill.' : 'প্রতিটি বিলে থাকবে।', 'max' => 20],
-            ['name' => 'address', 'type' => 'text', 'label' => $en ? 'Address of the restaurant' : 'রেস্টুরেন্টের ঠিকানা', 'max' => 200],
+            ['name' => 'kinds', 'type' => 'choices', 'label' => $en ? 'What kind of institute is it?' : 'কী ধরনের প্রতিষ্ঠান?', 'hint' => $en ? 'More than one is possible. Menus and words follow this.' : 'একাধিক বাছা যাবে। মেনু, শব্দ ও রেডি সেটআপ এটা দেখে হবে।',
+                'options' => array_values(array_map(fn (string $k): array => ['value' => $k, 'label' => Modules::KIND_NAMES[$k][$en ? 1 : 0]], Platform::openKinds()))],
+            ['name' => 'phone', 'type' => 'text', 'label' => $en ? 'Mobile number of the institute' : 'প্রতিষ্ঠানের মোবাইল নম্বর', 'max' => 20],
+            ['name' => 'address', 'type' => 'text', 'label' => $en ? 'Address of the institute' : 'প্রতিষ্ঠানের ঠিকানা', 'max' => 200],
         ]]);
     }
 
@@ -48,11 +52,14 @@ class HubController extends Controller
             filled($answers['company'] ?? null) || $errors['answers.company'] = [$en ? 'Enter the name.' : 'নাম লিখুন।'];
             $phone = Phone::clean($answers['phone'] ?? null);
             $phone || $errors['answers.phone'] = [$en ? 'Enter a mobile number with 11 digits.' : '১১ সংখ্যার মোবাইল নম্বর লিখুন।'];
+            $kinds = array_values(array_intersect(Platform::openKinds(), (array) ($answers['kinds'] ?? [])));
+            $kinds || $errors['answers.kinds'] = [$en ? 'Choose a kind.' : 'অন্তত একটি ধরন বাছুন।'];
             if ($errors) {
                 throw ValidationException::withMessages($errors);
             }
-            $setup->open(mb_substr(trim($answers['company']), 0, 120), ['id' => $user['id'], 'name' => mb_substr($user['name'], 0, 80), 'phone' => $phone],
-                ['address' => mb_substr(trim((string) ($answers['address'] ?? '')), 0, 300) ?: null, 'access' => $request->input('access'), 'access_checked_at' => now()]);
+            $setup->open(mb_substr(trim($answers['company']), 0, 120), ['id' => $user['id'], 'name' => mb_substr($user['name'], 0, 80), 'phone' => $phone], $kinds,
+                ['address' => mb_substr(trim((string) ($answers['address'] ?? '')), 0, 300) ?: null]);
+            Hub::assign((int) $user['id'], (array) $request->only('access', 'licenses'));
         }
 
         return response()->json(['ok' => true]);
@@ -68,7 +75,7 @@ class HubController extends Controller
     /** The person signed out other devices in the website: what came with that account ends here too. PINs stay. */
     public function signOut(Request $request): JsonResponse
     {
-        if ($institute = Institute::where('hub_user_id', (int) $request->input('user'))->first()) {
+        foreach (Institute::where('hub_user_id', (int) $request->input('user'))->get() as $institute) {
             Tenant::for($institute, fn () => Login::where('by_pin', false)->whereHas('member', fn ($q) => $q->where('hub_user_id', $institute->hub_user_id))->delete());
         }
 
@@ -153,14 +160,14 @@ class HubController extends Controller
         $carriers = Platform::get('carriers') ?? [];
         $show = fn (string $name, array $fields): array => ['ready' => $this->ready($name, $carriers[$name] ?? []), 'has_key' => filled($carriers[$name]['key'] ?? null)] + array_merge(array_fill_keys($fields, null), array_intersect_key($carriers[$name] ?? [], array_flip($fields)));
 
-        return response()->json(['channels' => Platform::channels(), 'plans' => config('academy.plans'), 'agencies' => $this->institutes()->countBy(fn (Institute $s): string => $s->access['plan'] ?? 'none')->only(config('academy.plans')),
+        return response()->json(['channels' => Platform::channels(), 'plans' => config('academy.packages'), 'agencies' => $this->institutes()->countBy(fn (Institute $s): string => Platform::package($s->access['plan'] ?? null) ?? 'none')->only(config('academy.packages')),
             'carriers' => ['sms' => $show('sms', ['url', 'method', 'fields', 'sender', 'ok']), 'whatsapp' => $show('whatsapp', ['phone_id', 'template', 'language'])]]);
     }
 
     public function saveChannels(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'channels' => 'required|array:'.implode(',', Platform::CHANNELS), 'channels.*.mode' => 'required|in:off,test,on', 'channels.*.cost' => 'required|integer|between:0,100000', 'channels.*.plans' => 'required|array:'.implode(',', config('academy.plans')),
+            'channels' => 'required|array:'.implode(',', Platform::CHANNELS), 'channels.*.mode' => 'required|in:off,test,on', 'channels.*.cost' => 'required|integer|between:0,100000', 'channels.*.plans' => 'required|array:'.implode(',', config('academy.packages')),
             'channels.*.plans.*.on' => 'required|boolean', 'channels.*.plans.*.quota' => 'nullable|integer|between:0,1000000', 'carriers' => 'nullable|array:sms,whatsapp', 'carriers.sms.url' => 'nullable|url:https|max:300', 'carriers.sms.method' => 'nullable|in:GET,POST',
             'carriers.sms.fields' => 'nullable|string|max:1000', 'carriers.sms.sender' => 'nullable|string|max:60', 'carriers.sms.ok' => 'nullable|string|max:100', 'carriers.sms.key' => 'nullable|string|max:1000', 'carriers.whatsapp.phone_id' => 'nullable|digits_between:5,30',
             'carriers.whatsapp.template' => 'nullable|string|max:200', 'carriers.whatsapp.language' => 'nullable|string|max:10', 'carriers.whatsapp.key' => 'nullable|string|max:1000',
@@ -189,7 +196,7 @@ class HubController extends Controller
         $institutes = Institute::findMany($rows->pluck('institute_id')->unique())->keyBy('id');
 
         return response()->json(['month' => $month, 'months' => array_map(fn (int $n): string => Carbon::now()->startOfMonth()->subMonths($n)->format('Y-m'), range(0, 11)),
-            'rows' => $rows->map(fn ($row): array => ['agency' => $institutes[$row->institute_id]->name, 'owner' => (string) $institutes[$row->institute_id]->phone, 'owner_id' => $institutes[$row->institute_id]->hub_user_id, 'plan' => $institutes[$row->institute_id]->access['plan'] ?? null, 'channel' => $row->channel,
+            'rows' => $rows->map(fn ($row): array => ['agency' => $institutes[$row->institute_id]->name, 'owner' => (string) $institutes[$row->institute_id]->phone, 'owner_id' => $institutes[$row->institute_id]->hub_user_id, 'plan' => $institutes[$row->institute_id]->access['plan_name'] ?? null, 'channel' => $row->channel,
                 'messages' => (int) $row->messages, 'parts' => (int) $row->parts, 'cost' => (int) $row->cost, 'test' => (int) $row->test, 'failed' => (int) $row->failed])->values()]);
     }
 

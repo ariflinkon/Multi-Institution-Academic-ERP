@@ -10,13 +10,15 @@ import { defineConfig } from 'vitest/config'
 const here = import.meta.dirname
 const copy = (from: string, to: string, name = from.split('/').at(-1)) => { mkdirSync(`${here}/${to}`, { recursive: true }); cpSync(`${here}/node_modules/${from}`, `${here}/${to}/${name}`) }
 
-/** The letters come from our own server. The phone app carries the two sets it starts with; others are loaded once and kept. */
+/** The letters come from our own server. The phone app carries the two sets it starts with and the Arabic one; others are loaded once and kept. */
 const files = (app: boolean): Plugin => ({
   name: 'files',
   apply: 'build',
   closeBundle() {
     const { fonts } = JSON.parse(readFileSync(`${here}/src/fonts.json`, 'utf8')) as { fonts: Record<string, { pack: string; files: { file: string }[] }> }
     for (const [key, font] of Object.entries(fonts)) if (!app || key === 'google' || key === 'baloo') for (const f of font.files) copy(`${font.pack}/files/${f.file}`, app ? 'dist-app/fonts' : '../public/fonts')
+    // Arabic never changes, whatever letters are chosen for Bangla.
+    copy('@fontsource-variable/noto-naskh-arabic/files/noto-naskh-arabic-arabic-wght-normal.woff2', app ? 'dist-app/fonts' : '../public/fonts')
   },
 })
 

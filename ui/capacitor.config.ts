@@ -6,12 +6,12 @@ import type { CapacitorConfig } from '@capacitor/cli'
  */
 const config: CapacitorConfig = {
   appId: 'net.geckox.academy',
-  appName: 'রেস্টুরেন্ট ও ফাস্টফুড',
+  appName: 'স্কুল, মাদ্রাসা ও কোচিং',
   webDir: 'dist-app',
-  backgroundColor: '#F5F5F5',
+  backgroundColor: '#F4F6F5',
   plugins: {
     // The app hides it when it knows what to show.
-    SplashScreen: { launchAutoHide: false, backgroundColor: '#C62A1B' },
+    SplashScreen: { launchAutoHide: false, backgroundColor: '#2A3150' },
     SystemBars: { insetsHandling: 'native', initialViewportFitValueHint: 'cover', style: 'DARK' },
   },
 }

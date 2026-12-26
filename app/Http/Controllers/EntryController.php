@@ -23,12 +23,15 @@ class EntryController extends Controller
 {
     public function __construct(private readonly Hub $hub, private readonly Doors $doors) {}
 
-    public function app(): Response
+    public function app(Request $request): Response
     {
+        // The website of an institute under its own domain: the same app, told by the name of the host which website to show.
+        $host = strtolower($request->getHost());
+        $site = $host === parse_url((string) config('app.url'), PHP_URL_HOST) ? null : Institute::where('domain', preg_replace('/^www\./', '', $host))->value('slug');
         $files = json_decode((string) @file_get_contents(public_path('build/manifest.json')), true)['src/main.tsx'] ?? null;
         abort_if($files === null, 503, 'The app has not been built. Run npm run build in ui/.');
 
-        return response()->view('app', ['brand' => Platform::brand(), 'files' => $files])->header('Cache-Control', 'no-cache')->header('X-Frame-Options', 'SAMEORIGIN')->header('Referrer-Policy', 'strict-origin-when-cross-origin');
+        return response()->view('app', ['brand' => Platform::brand(), 'files' => $files, 'site' => $site])->header('Cache-Control', 'no-cache')->header('X-Frame-Options', 'SAMEORIGIN')->header('Referrer-Policy', 'strict-origin-when-cross-origin');
     }
 
     /** Off to the website, where the visitor signs in with Google, Facebook or e-mail. */
@@ -61,11 +64,13 @@ class EntryController extends Controller
 
             return $challenge ? $this->back(['problem' => 'signin']) : redirect('/?problem=signin');
         }
-        $institute = Institute::where('hub_user_id', $answer['user']['id'])->first();
+        // The one that was used last; the others are one tap away under the name of the institute.
+        $institute = Institute::where('hub_user_id', $answer['user']['id'])->orderByDesc('active_at')->first();
         if ($institute === null) {
             return redirect()->away($this->hub->page('start'));
         }
-        $institute->update(['access' => $answer['access'], 'access_checked_at' => now()]);
+        Hub::assign((int) $answer['user']['id'], $answer);
+        $institute->refresh();
         Tenant::use($institute);
         $member = Member::where('hub_user_id', $answer['user']['id'])->firstOrFail();
 
@@ -98,10 +103,10 @@ class EntryController extends Controller
     /** The built-in sign of the product in any colour, for when there is no icon. */
     public function mark(string $colour): Answer
     {
-        return response(str_replace('#C62A1B', "#$colour", (string) file_get_contents(public_path('icon.svg'))), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; sandbox"]);
+        return response(str_replace('#2A3150', "#$colour", (string) file_get_contents(public_path('icon.svg'))), 200, ['Content-Type' => 'image/svg+xml', 'Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; sandbox"]);
     }
 
-    /** The logo of a website, which customers see on the page of a memo. */
+    /** The logo of an institute. */
     public function media(string $institute, string $file): Answer
     {
         return $this->picture("institutes/$institute/$file");
@@ -114,6 +119,16 @@ class EntryController extends Controller
 
         // An SVG opened by itself is a page. This keeps it a picture.
         return response((string) Storage::disk('local')->get($path), 200, ['Content-Type' => $type, 'Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff', 'Content-Security-Policy' => "default-src 'none'; style-src 'unsafe-inline'; sandbox"]);
+    }
+
+    /** The worker keeps the app itself on the device and shows notifications. It must lie at the root of the app to have a say there. */
+    public function worker(): Answer
+    {
+        $build = json_decode((string) @file_get_contents(public_path('build/manifest.json')), true) ?? [];
+        $files = collect($build)->flatMap(fn (array $f): array => [$f['file'], ...($f['css'] ?? []), ...($f['assets'] ?? [])])->unique()->reject(fn (string $f): bool => (bool) preg_match('/katex/i', $f))->map(fn (string $f): string => url("build/$f"))->values();
+        $text = str_replace(['"__FILES__"', '__VERSION__', '__ROOT__'], [json_encode($files, JSON_UNESCAPED_SLASHES), substr(hash('sha256', $files->implode('|').url('/')), 0, 12), rtrim(url('/'), '/').'/'], (string) file_get_contents(resource_path('worker.js')));
+
+        return response($text, 200, ['Content-Type' => 'text/javascript', 'Cache-Control' => 'no-cache']);
     }
 
     /** So the app can be put on the home screen, with the name and icon that count now. */

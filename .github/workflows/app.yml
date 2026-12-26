@@ -56,5 +56,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: academy-signed, path: ui/out/*, if-no-files-found: error }
       - if: env.KEYSTORE != '' && (inputs.release || github.ref_name == github.event.repository.default_branch)
-        run: gh release create "v1.0.$BUILD_NUMBER" out/* --title "রেস্টুরেন্ট ও ফাস্টফুড 1.0.$BUILD_NUMBER" --notes "Android APK ও AAB" --target "$GITHUB_SHA"
+        run: gh release create "v1.0.$BUILD_NUMBER" out/* --title "স্কুল, মাদ্রাসা ও কোচিং 1.0.$BUILD_NUMBER" --notes "Android APK ও AAB" --target "$GITHUB_SHA"
         env: { GH_TOKEN: '${{ github.token }}' }

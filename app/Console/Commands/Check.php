@@ -20,8 +20,9 @@ class Check extends Command
         $locks = DB::getDriverName() === 'sqlite'
             ? DB::table('sqlite_master')->where('type', 'trigger')->where('name', 'like', '%_no_%')->count()
             : DB::table('information_schema.triggers')->where('trigger_schema', DB::getDatabaseName())->where('trigger_name', 'like', '%_no_%')->count();
-        $loose = DB::table('parties')->whereRaw('due <> (select coalesce(sum(owed), 0) from entries where entries.party_id = parties.id)')->count();
-        $shelves = DB::table('stocks')->whereRaw('abs(qty - (select coalesce(sum(qty), 0) from moves where moves.good_id = stocks.good_id and moves.branch_id = stocks.branch_id)) > 0.01')->count();
+        // Every receipt stands in the book with the same amount, and no charge is paid more than it is worth.
+        $loose = DB::table('receipts')->whereIn('kind', ['fee', 'donation', 'sale'])->whereRaw('total <> (select coalesce(sum(amount), 0) from entries where entries.receipt_id = receipts.id)')->count();
+        $over = DB::table('charges')->whereRaw('(select coalesce(sum(amount), 0) from pays where pays.charge_id = charges.id) > amount - discount + (select coalesce(sum(amount), 0) from changes where changes.charge_id = charges.id)')->count();
         $cron = Cache::get('schedule:seen');
 
         $wrong = 0;
@@ -32,8 +33,8 @@ class Check extends Command
             ['storage/ can be written', is_writable(storage_path('app')) && is_writable(storage_path('logs')), 'Give the web server the right to write in storage/'],
             ['The app is built', File::exists(public_path('build/manifest.json')), 'Run: npm ci && npm run build in ui/'],
             ['The database locks the ledgers', $locks >= 8, "$locks of 8 triggers are there. The host may refuse triggers; the app itself still refuses every change"],
-            ['The book and the accounts of people agree', $loose === 0, "$loose accounts do not. Do not repair by hand; ask the developer"],
-            ['The store rooms and their book agree', $shelves === 0, "$shelves goods do not. Do not repair by hand; ask the developer"],
+            ['Receipts and the book agree', $loose === 0, "$loose receipts do not. Do not repair by hand; ask the developer"],
+            ['No bill is paid twice', $over === 0, "$over bills are. Do not repair by hand; ask the developer"],
             ['The minute job runs', $cron !== null && $cron > time() - 600, 'Add the line of docs/deploy-bn.md to the master cron of geckox.net; it shows here after a minute'],
         ] as [$what, $good, $help]) {
             $good ? $this->components->twoColumnDetail($what, '<fg=green>OK</>') : $this->components->twoColumnDetail($what, '<fg=red>LOOK</>');
