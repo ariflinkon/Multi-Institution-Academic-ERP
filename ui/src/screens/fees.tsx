@@ -46,7 +46,7 @@ export function ReceiptList({ rows }: { rows: Row[] }) {
 
 /** Name or QR first; everything else about fees behind it. */
 export function Fees() {
-  const m = useMe(), { can, set, has } = m, q0 = query(), [tab, setTab] = useState(q0.get('tab') ?? 'take'), [q, setQ] = useState(''), [scan, setScan] = useState(!!q0.get('scan')), list = q ? find(q).slice(0, 12) : [], { say } = useOver()
+  const m = useMe(), { set } = m, q0 = query(), [tab, setTab] = useState(q0.get('tab') ?? 'take'), [q, setQ] = useState(''), [scan, setScan] = useState(!!q0.get('scan')), list = q ? find(q).slice(0, 12) : [], { say } = useOver()
   const claims = records('claim').filter((r) => r.state === 'waiting').length
   const found = (code: string) => { const id = code.replace(/^GXA:/, ''), s = one('students', id) ?? all('students').find((x) => x.code === id); if (s) go(`/collect/${s.uuid}`); else say(t('এই কার্ডটি এখানকার নয়।'), true) }
   const last = all('receipts').filter((r) => r.day.slice(0, 10) === today() && r.kind === 'fee' && r.member === m.me.member.uuid)
@@ -63,7 +63,7 @@ export function Fees() {
 
 /** Who owes and for how long. For the office only; nothing here can be shown to children or to others. */
 function Dues() {
-  const { me } = useMe(), [g, setG] = useState(''), [old, setOld] = useState('0'), [some, setSome] = useState(new Set<string>()), { run, busy } = useDo(), [ask, setAsk] = useState<string | null>(null), d = today()
+  const [g, setG] = useState(''), [old, setOld] = useState('0'), [some, setSome] = useState(new Set<string>()), { run, busy } = useDo(), [ask, setAsk] = useState<string | null>(null), d = today()
   const rows = useMemo(() => all('students').map((s) => { const open = (by('charges', 'student').get(s.uuid) ?? []).filter((c) => c.due > 0 && c.due_on.slice(0, 10) <= d && (!g || c.group === g)).sort((a, b) => a.due_on.localeCompare(b.due_on)); return { uuid: s.uuid, s, open, due: open.reduce((x, c) => x + c.due, 0), days: open[0] ? between(open[0].due_on.slice(0, 10), d) : 0 } }).filter((r) => r.due > 0 && r.days >= +old).sort((a, b) => b.days - a.days), [g, old, all('charges'), all('students')]) // eslint-disable-line react-hooks/exhaustive-deps
   const total = rows.reduce((x, r) => x + r.due, 0), who = some.size ? rows.filter((r) => some.has(r.uuid)) : rows
   const remind = async (id: string) => { const x = await get(`words/due/${id}`); await act('message.shared', { ids: [], by: 'whatsapp', event: 'due', student: id, body: x.body, to: x.phone }, { quick: true }).catch(() => {}); await whatsapp(x.phone, x.body) }

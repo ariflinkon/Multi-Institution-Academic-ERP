@@ -11,7 +11,8 @@ import { Asked, Btn, Empty, Loading, Page, Sheet, useAsk, useOver } from '../par
 import { bottom, ways } from './nav'
 import { Institutes } from './institutes'
 
-const part = <T extends Record<string, ComponentType<{ id?: string }>>>(load: () => Promise<T>, name: keyof T) => lazy(() => load().then((m) => ({ default: m[name] as ComponentType<{ id?: string }> })))
+/** One screen of a file, loaded when it is opened. */
+const part = <T extends object>(load: () => Promise<T>, name: keyof T) => lazy(() => load().then((m) => ({ default: m[name] as unknown as ComponentType<{ id?: string }> })))
 const S = {
   today: () => import('./today'), attendance: () => import('./attendance'), students: () => import('./students'), fees: () => import('./fees'), money: () => import('./money'), groups: () => import('./groups'), learn: () => import('./learn'), exams: () => import('./exams'), omr: () => import('./omr'), hifz: () => import('./hifz'), kg: () => import('./kg'), hostel: () => import('./hostel'), coaching: () => import('./coaching'), staff: () => import('./staff'), records: () => import('./records'), talks: () => import('./talks'), office: () => import('./office'), reports: () => import('./reports'), settings: () => import('./settings'), website: () => import('./website'), help: () => import('./help'), funds: () => import('./funds'), documents: () => import('./documents'), life: () => import('./life'),
 }

@@ -1,6 +1,5 @@
 import { language } from './words'
 
-declare const __APP__: boolean
 export const APP = __APP__
 const page = (window as unknown as { ACADEMY?: { root: string; site: string | null } }).ACADEMY
 /** Where the server is: beside the page in a browser, the address in .env.app inside the phone app. */
