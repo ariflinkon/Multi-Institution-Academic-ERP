@@ -7,12 +7,12 @@ State on 2026-12-26. Branch `claude/project-thread-hncv5b` (the only branch). **
 - App, React 19 / Vite 8 / Capacitor 9 in `ui/`: `src/lib` (offline store, print, OMR, xlsx), `src/parts`, and all staff screens in `src/screens` listed in `shell.tsx`, except those below.
 
 ## Partly done
-- `ui/src/screens/settings.tsx`: just written. Icon names (`institute`, `text`, `finger`, `bank`, `home`, `person`, `next`, `up`, `key`, `logout`) must be checked against `src/parts/icons.tsx`; the classes `.chips`, `.chip` and `.plaintext` may be missing from `app.css`. In the hifz tab `.paras` is styled for the 30-para map, not for inputs.
+- All staff screens are written; run the type check first, small mistakes are to be expected.
 - The setting `student_login` is kept, but the server does not refuse a guardian's consent to a login when it is off (`Services/Acts/Home.php`).
 - `deploy/`, `.env.example`, `.github/workflows`, `ui/android`: present, but text, names and the launcher icon still need checking.
 
 ## Not started
-1. Screens (named exports, loaded by `shell.tsx` / `main.tsx`; the build fails without them): `website.tsx` (`Website`), `help.tsx` (`Help`), `family.tsx` (default: guardian and student app, data from `GET api/family`, see `app/Services/FamilyView.php`), `public.tsx` (default: `/s/{slug}`, `/r/`, `/v/`, `/m/`, `/c/`, see `PublicController.php`).
+1. Screens (named exports, loaded by `shell.tsx` / `main.tsx`; the build fails without them): `family.tsx` (default: guardian and student app, data from `GET api/family`, see `app/Services/FamilyView.php`), `public.tsx` (default: `/s/{slug}`, `/r/`, `/v/`, `/m/`, `/c/`, see `PublicController.php`).
 2. `ui/src/words/en.ts` and `ar.ts` (default export: Bangla text => translation, for every `t('…')`).
 3. Tests, `docs/`, README, `composer update --lock`.
 4. GeckoX-Business-Hub (nothing changed): product `geckox-academy` in `config/tools.php`, settings form, four landing pages, product entry, and several licences for one owner (`licenses` list in `app/Services/OnlineTools.php` and `Api/ToolApiController.php`; `?license=` and `?new_license=1` in `ToolController::plans()`). Follow commit `a3d2c6f` there.
