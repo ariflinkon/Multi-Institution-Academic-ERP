@@ -12,7 +12,7 @@ State on 2026-12-27. Branch `claude/project-thread-hncv5b`. **Server and app are
 Bangla, English and Arabic are complete. `ui/src/words/en.ts` and `ar.ts` have the Bangla text as the key, for every `t('…')` and the labels the server sends; `pieces.ts` has the parts of texts the server puts together. `npm test` names every text that is missing, so a new `t('…')` needs a line in both. What an institute writes itself (names, classes, texts of messages) stays as written. Messages to guardians are sent in Bangla and can be changed under Settings.
 
 ## Not finished
-Whatever is live is noted in `docs/deploy.md`.
+It is live since 2026-12-27, see `docs/deploy.md`. Only the signed Android build is open: it needs the keystore of the owner.
 
 ## How to run
 ```

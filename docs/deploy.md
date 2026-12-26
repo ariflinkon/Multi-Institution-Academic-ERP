@@ -1,5 +1,7 @@
 # Going live
 
+**Live since 2026-12-27** at `https://geckox.net/academy`: License Panel 2.19.0, website, this app, the line in the master cron, the product and its four pages. Backups from before: `~/backups/academy-20261227`. Still open: a signed Android build. When it is published in Admin → Catalog → School, Madrasa & Coaching → Releases, the link to the app appears on the sign-in page within ten minutes.
+
 The app is served at `https://geckox.net/academy`: this repository is the folder `academy-app` beside `public_html`, and `public_html/academy` is a link to its `public`. Order: License Panel, website, this app, then switch the product on.
 
 1. **License Panel**: database backup, upload what changed, apply the database update.
