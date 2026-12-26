@@ -147,3 +147,8 @@ dialog { border: 0; padding: 0; color: inherit; background: var(--paper); } dial
 @media print { .side, .bar1, .bottom, .does, .toast { display: none !important; } }
 
 .qlist { list-style: none; padding: 0; } .omrcam .hintbox.a4 { inset: 3% auto; aspect-ratio: 210/297; left: 50%; transform: translateX(-50%); }
+.cols2 { display: grid; gap: var(--s5); grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); } .cols2 .paras { grid-template-columns: repeat(10, 1fr); } @media (max-width: 899px) { .cols2 .paras { grid-template-columns: repeat(6, 1fr); } }
+.mealcell { display: flex; gap: .35rem; align-items: center; min-height: 41px; padding: 0 .4rem; width: 100%; font-size: var(--t-s); } .lines.box { background: var(--paper); border: 1px solid var(--rule); border-radius: var(--corner); padding: 0 var(--s4); }
+.seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--s2); } .seat { border: 1px solid var(--rule-2); border-radius: var(--corner); min-height: var(--touch); padding: .3rem .5rem; display: flex; gap: .4rem; align-items: center; text-align: start; background: var(--paper); font-size: var(--t-s); } .seat.free { border-style: dashed; color: var(--ink-2); background: none; }
+.key .free1 { background: repeating-linear-gradient(135deg, transparent 0 3px, var(--rule-2) 3px 4px); border-color: var(--rule-2); } .key .full1 { background: var(--kin); border-color: var(--kin); } .key .low1 { background: var(--paper); border: 1px dashed var(--kin); }
+.msg { padding: .8rem 0; } .msg p { white-space: pre-line; background: var(--ground); padding: .5rem .7rem; border-radius: var(--corner); }

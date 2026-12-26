@@ -11,7 +11,7 @@ export function ways(m: M): { title: string; list: Way[] }[] {
     { title: 'প্রতিদিন', list: [
       ...on(true, '/', 'আজকের পাতা', 'today'), ...on(has('attendance') && can('attend'), '/attendance', 'হাজিরা', 'register'), ...on(has('fees') && can('fees'), '/fees', 'ফি আদায়', 'taka'),
       ...on(has('hifz') && can('hifz'), '/hifz', 'হিফজ', 'quran'), ...on(has('study') && can('teach'), '/lessons', 'পড়া ও বাড়ির কাজ', 'book'), ...on(has('kg') && can('gate', 'teach'), '/pickup', 'শিশু হস্তান্তর', 'hand'), ...on(has('kg') && can('teach'), '/care', 'শিশুর যত্ন', 'heart'),
-      ...on(has('hostel') && can('hostel', 'gate'), '/hostel', 'আবাসিক ও মিল', 'meal'), ...on(has('leads') && can('leads'), '/leads', 'ভর্তির খোঁজ', 'phone'), ...on(can('approve', 'fees'), '/approvals', 'অনুমোদন ও যাচাই', 'check')] },
+      ...on(has('hostel') && can('hostel', 'gate'), '/hostel', 'আবাসিক ও মিল', 'meal'), ...on(has('leads') && can('leads'), '/leads', 'ভর্তির খোঁজ', 'phone'), ...on(has('closure') && can('settings'), '/closure', 'সরকারি নির্দেশে বন্ধ', 'stop'), ...on(can('approve', 'fees'), '/approvals', 'অনুমোদন ও যাচাই', 'check')] },
     { title: '{student}', list: [
       ...on(can('students', 'teach', 'fees', 'attend', 'hifz'), '/students', '{student} তালিকা', 'people'), ...on(has('admission') && can('students'), '/admission', 'ভর্তির আবেদন', 'edit'), ...on(can('settings', 'students'), '/groups', has('batches') ? 'কোর্স ও ব্যাচ' : '{group} ও {subject}', 'grid'),
       ...on(has('batches') && can('settings', 'students', 'teach', 'leads'), '/board', 'ব্যাচ বোর্ড', 'board'), ...on(can('students'), '/documents', 'সনদ, কার্ড ও পিন', 'receipt')] },
