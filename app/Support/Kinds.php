@@ -42,7 +42,7 @@ class Kinds
         'boardform' => ['বোর্ড ফরম পূরণ', 'board', 'exams', 'exams', null, 'see', 'student*:শিক্ষার্থী:student|exam*:পরীক্ষা:text|reg:রেজিস্ট্রেশন নম্বর:text|roll:রোল:text|subjects:বিষয়:text|fee:ফি:money|done:ফরম পূরণ হয়েছে:yes'],
         // ---------------------------------------------------------------- small children
         'pickup' => ['যারা নিতে পারবেন', 'kg', 'gate,teach', 'gate', null, 'write', 'student*:শিশু:student|name*:নাম:text|relation*:সম্পর্ক:text|phone*:মোবাইল:phone|file:ছবি:file'],
-        'blocked' => ['নিতে নিষেধ', 'kg', 'gate', 'blocked', null, null, 'student*:শিশু:student|name*:নাম:text|relation:সম্পর্ক:text|file:ছবি:file|why:কারণ:long'],
+        'blocked' => ['নিতে নিষেধ', 'kg', 'blocked', 'blocked', null, null, 'student*:শিশু:student|name*:নাম:text|relation:সম্পর্ক:text|file:ছবি:file|why:কারণ:long'],
         'handover' => ['হস্তান্তর', 'kg', 'gate,teach', 'gate', 60, 'see', 'student*:শিশু:student|person*:কে নিলেন:text|relation:সম্পর্ক:text|how*:কীভাবে:choice:তালিকার মানুষ,এককালীন পিন,ফিরিয়ে দেওয়া হয়েছে|note:নোট:text'],
         'childday' => ['শিশুর দিন', 'kg', 'teach', 'teach', 60, 'see', 'student*:শিশু:student|food:খাওয়া:choice:সব খেয়েছে,কিছু খেয়েছে,খায়নি|sleep:ঘুম (মিনিট):int|mood:মেজাজ:choice:হাসিখুশি,শান্ত,কান্নাকাটি,অসুস্থ মনে হয়েছে|toilet:টয়লেট:int|note:ছোট নোট:long'],
         'skill' => ['দক্ষতার অগ্রগতি', 'kg', 'teach', 'teach', 400, 'see', 'student*:শিশু:student|area*:দক্ষতা:choice:ভাষা,সংখ্যা,আঁকা,মেলামেশা,নিজের কাজ|stars*:তারকা:stars|note:মন্তব্য:long'],

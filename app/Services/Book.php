@@ -22,6 +22,12 @@ class Book
             ->selectRaw('c.id, c.amount - c.discount + (select coalesce(sum(x.amount), 0) from changes x where x.charge_id = c.id) - (select coalesce(sum(p.amount), 0) from pays p where p.charge_id = c.id) as due')->pluck('due', 'id')->map(fn ($n): int => (int) $n);
     }
 
+    /** Bills that are not settled. */
+    public static function open(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('charges as o')->where('o.institute_id', Tenant::id())->whereRaw('o.amount - o.discount + (select coalesce(sum(x.amount), 0) from changes x where x.charge_id = o.id) - (select coalesce(sum(p.amount), 0) from pays p where p.charge_id = o.id) <> 0')->select('o.id');
+    }
+
     public static function due(Charge $c): int
     {
         return self::dues([$c->id])[$c->id];

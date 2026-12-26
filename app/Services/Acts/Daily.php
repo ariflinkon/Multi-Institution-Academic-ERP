@@ -72,14 +72,24 @@ class Daily
 
             return ['name' => $m->name, 'staff' => true];
         }
-        $late = $at->format('H:i') > (string) Tenant::institute()->setting('late_after');
-        $on = Enrolment::where('student_id', $s->id)->where('state', 'active')->when($d['group'] ?? null, fn ($q, $g) => $q->where('group_id', Group::need($g)->id))->get();
+        $on = Enrolment::with('group')->where('student_id', $s->id)->where('state', 'active')->when($d['group'] ?? null, fn ($q, $g) => $q->where('group_id', Group::need($g)->id))->get();
         $on->isEmpty() && throw new Refused('CARD', "$s->name এই শ্রেণি বা ব্যাচে নেই।", 'This student is not in this group.');
+        $late = false;
         foreach ($on as $e) {
+            $late = self::late($e->group, $at);
             $this->markOne($e, ($d['way'] ?? 'in') === 'out' ? 'G' : ($late ? 'L' : 'P'), $at);
         }
 
         return ['name' => $s->name, 'student' => $s->uuid, 'late' => $late];
+    }
+
+    /** A batch has its own hour, with a quarter of an hour to come; a class has the hour of the institute. */
+    public static function late(Group $g, CarbonImmutable $at): bool
+    {
+        $today = collect($g->times ?? [])->where('day', $at->dayOfWeek)->sortBy('from')->first();
+        $end = $today ? CarbonImmutable::parse($at->format('Y-m-d ').$today['from'])->addMinutes(15)->format('H:i') : (string) Tenant::institute()->setting('late_after');
+
+        return $at->format('H:i') > $end;
     }
 
     /** A mark from a card or a machine. The first arrival of a day counts; leaving is written beside it. */

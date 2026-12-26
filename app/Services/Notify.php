@@ -17,12 +17,12 @@ use Illuminate\Support\Collection;
 class Notify
 {
     /** To the guardians of a child. @param array<string, string> $values */
-    public static function family(Student $s, string $event, string $title, array $values, string $link, string $ref): void
+    public static function family(Student $s, string $event, string $title, array $values, string $link, string $ref, bool $money = false): void
     {
         $body = Messenger::text($event, $values + ['name' => $s->name]);
         $people = Member::where('is_active', true)->where(fn ($q) => $q->where(fn ($q) => $q->where('role', 'guardian')->where('family_id', $s->family_id))
             // A grown-up student hears it too, and of money only a grown-up hears.
-            ->when(! in_array($event, ['due', 'paid'], true) || self::adult($s), fn ($q) => $q->orWhere(fn ($q) => $q->where('role', 'student')->where('student_id', $s->id))))->get();
+            ->when((! $money && ! in_array($event, ['due', 'paid'], true)) || self::adult($s), fn ($q) => $q->orWhere(fn ($q) => $q->where('role', 'student')->where('student_id', $s->id))))->get();
         self::write($people, $event, $title, $body, $link, $ref, $s->id);
         foreach ($people->where('role', 'guardian')->take(1) as $m) {
             app(Messenger::class)->auto($event, $m->phone, $values + ['name' => $s->name], $ref);

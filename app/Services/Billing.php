@@ -106,9 +106,10 @@ class Billing
     {
         $days = 0;
         $start = $by === 'calendar' && ($e->fee['prorate'] ?? Tenant::institute()->is('coaching')) && $e->joined_on->gt($first) ? CarbonImmutable::parse($e->joined_on) : $first;
+        $off = [...($e->data['pauses'] ?? []), ...Record::where('kind', 'closure')->where('data->how', 'less')->get()->pluck('data')->all()];
         for ($d = $start; $d->lte($last); $d = $d->addDay()) {
-            $off = collect($e->data['pauses'] ?? [])->contains(fn (array $p): bool => $p['from'] <= $d->format('Y-m-d') && ($p['to'] ?? '9999') >= $d->format('Y-m-d'));
-            $days += $off ? 0 : 1;
+            $free = collect($off)->contains(fn (array $p): bool => $p['from'] <= $d->format('Y-m-d') && ($p['to'] ?? '9999') >= $d->format('Y-m-d'));
+            $days += $free ? 0 : 1;
         }
 
         return $days / $last->day;

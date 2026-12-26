@@ -4,14 +4,13 @@ namespace App\Services;
 
 use App\Exceptions\Refused;
 use App\Models\Conflict;
-use App\Models\Member;
 use App\Models\Op;
-use App\Services\Acts\Accounts;
-use App\Services\Acts\Kitchen;
-use App\Services\Acts\Platforms;
-use App\Services\Acts\Staff;
-use App\Services\Acts\Store;
-use App\Services\Acts\Till;
+use App\Services\Acts\Cash;
+use App\Services\Acts\Daily;
+use App\Services\Acts\Exams;
+use App\Services\Acts\Home;
+use App\Services\Acts\Office;
+use App\Services\Acts\People;
 use App\Support\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -24,64 +23,42 @@ use Throwable;
  */
 class Desk
 {
-    private const ALL = Member::ROLES;
-
-    private const FRONT = ['owner', 'manager', 'cashier', 'waiter'];
-
     /** Whether the act that is done now was written without internet. */
     public static bool $offline = false;
 
-    /** act => [class, method, who, right] */
+    /** The letters of the device that sends, for the numbers of receipts. */
+    public static ?string $prefix = null;
+
+    /** act => [class, method, right]. '*' is all staff, 'home' is guardians and students, '' only the owner; several rights: one of them is enough. */
     public const ACTS = [
-        'order.send' => [Kitchen::class, 'send', self::FRONT, null],
-        'order.release' => [Kitchen::class, 'release', self::FRONT, null],
-        'order.edit' => [Kitchen::class, 'edit', ['owner', 'manager', 'cashier', 'waiter', 'rider'], null],
-        'order.join' => [Kitchen::class, 'join', self::FRONT, null],
-        'order.part' => [Kitchen::class, 'part', self::FRONT, null],
-        'order.cancel' => [Kitchen::class, 'cancelOrder', self::FRONT, null],
-        'order.accept' => [Kitchen::class, 'accept', self::FRONT, null],
-        'order.refuse' => [Kitchen::class, 'refuse', self::FRONT, null],
-        'item.step' => [Kitchen::class, 'step', ['owner', 'manager', 'cashier', 'waiter', 'cook'], null],
-        'item.cancel' => [Kitchen::class, 'cancel', self::FRONT, null],
-        'pot.start' => [Kitchen::class, 'pot', ['owner', 'manager', 'cook'], null],
-        'pot.end' => [Kitchen::class, 'potEnd', ['owner', 'manager', 'cook'], null],
-        'bill.make' => [Till::class, 'bill', self::FRONT, 'bill'],
-        'bill.refund' => [Till::class, 'refund', self::FRONT, 'bill'],
-        'stamps.use' => [Till::class, 'stamps', self::FRONT, 'bill'],
-        'shift.open' => [Till::class, 'open', self::FRONT, 'bill'],
-        'shift.close' => [Till::class, 'close', self::FRONT, 'bill'],
-        'good.save' => [Store::class, 'good', self::ALL, 'stock'],
-        'stock.buy' => [Store::class, 'buy', self::ALL, 'stock'],
-        'stock.waste' => [Store::class, 'waste', ['owner', 'manager', 'cashier', 'cook', 'buyer'], null],
-        'stock.meal' => [Store::class, 'meal', ['owner', 'manager', 'cashier', 'cook', 'buyer'], null],
-        'stock.count' => [Store::class, 'count', self::ALL, 'stock'],
-        'stock.make' => [Store::class, 'make', ['owner', 'manager', 'cook', 'buyer'], null],
-        'stock.send' => [Store::class, 'send', self::ALL, 'stock'],
-        'stock.receive' => [Store::class, 'receive', self::ALL, 'stock'],
-        'event.use' => [Store::class, 'event', self::ALL, 'stock'],
-        'party.save' => [Accounts::class, 'party', ['owner', 'manager', 'cashier', 'waiter', 'buyer'], null],
-        'money.collect' => [Accounts::class, 'collect', self::FRONT, 'bill'],
-        'money.pay' => [Accounts::class, 'pay', self::ALL, 'money'],
-        'money.opening' => [Accounts::class, 'opening', self::ALL, 'money'],
-        'money.expense' => [Accounts::class, 'expense', ['owner', 'manager', 'cashier', 'buyer'], null],
-        'money.move' => [Accounts::class, 'move', self::ALL, 'money'],
-        'money.owner' => [Accounts::class, 'owner', ['owner'], null],
-        'money.wage' => [Accounts::class, 'wage', self::ALL, 'money'],
-        'money.undo' => [Accounts::class, 'undo', self::ALL, 'money'],
-        'meal.day' => [Accounts::class, 'meal', ['owner', 'manager', 'cashier'], null],
-        'statement.save' => [Platforms::class, 'statement', self::ALL, 'platforms'],
-        'statement.settle' => [Platforms::class, 'settle', self::ALL, 'platforms'],
-        'platform.loss' => [Platforms::class, 'loss', self::ALL, 'platforms'],
-        'member.save' => [Staff::class, 'member', ['owner'], null],
-        'member.prefs' => [Staff::class, 'prefs', self::ALL, null],
-        'member.attend' => [Staff::class, 'attend', self::ALL, null],
-        'branch.save' => [Staff::class, 'branch', ['owner'], null],
-        'institute.save' => [Staff::class, 'institute', ['owner', 'manager'], 'menu'],
-        'record.save' => [Staff::class, 'record', self::ALL, null],
-        'table.token' => [Staff::class, 'token', ['owner', 'manager'], null],
-        'menu.import' => [Staff::class, 'import', self::ALL, 'menu'],
-        'conflict.fix' => [Staff::class, 'conflict', ['owner', 'manager'], null],
+        'student.save' => [People::class, 'student', 'students'], 'student.import' => [People::class, 'import', 'students'], 'student.consent' => [People::class, 'consent', 'students'],
+        'group.save' => [People::class, 'group', 'settings'], 'group.close' => [People::class, 'close', 'settings'], 'subject.save' => [People::class, 'subject', 'settings'],
+        'enrol.join' => [People::class, 'join', 'students'], 'enrol.leave' => [People::class, 'leave', 'students'], 'enrol.admit' => [People::class, 'admit', 'students'], 'enrol.pause' => [People::class, 'pause', 'students'], 'enrol.move' => [People::class, 'move', 'students'], 'enrol.promote' => [People::class, 'promote', 'students'],
+        'fee.discount' => [People::class, 'discount', 'fees,students'], 'fee.discount.end' => [People::class, 'discountEnd', 'fees,students'], 'fee.terms' => [People::class, 'terms', 'fees,students'],
+        'member.save' => [People::class, 'member', 'staff'], 'pins.make' => [People::class, 'pins', 'students,staff'], 'branch.save' => [People::class, 'branch', ''], 'member.prefs' => [People::class, 'prefs', 'any'],
+
+        'sheet.mark' => [Daily::class, 'mark', 'attend'], 'sheet.scan' => [Daily::class, 'scan', 'attend,gate'], 'staff.day' => [Daily::class, 'staffDay', 'staff'], 'lesson.save' => [Daily::class, 'lesson', 'teach'],
+        'recite.save' => [Daily::class, 'recite', 'hifz'], 'meal.mark' => [Daily::class, 'meals', 'hostel'],
+
+        'fee.run' => [Cash::class, 'run', 'fees'], 'fee.charge' => [Cash::class, 'charge', 'fees'], 'fee.waive' => [Cash::class, 'waive', 'fees'],
+        'receipt.take' => [Cash::class, 'take', 'fees'], 'receipt.cancel' => [Cash::class, 'cancel', 'fees,donate'], 'receipt.refund' => [Cash::class, 'refund', 'fees'],
+        'entry.voucher' => [Cash::class, 'voucher', 'money,hostel'], 'entry.undo' => [Cash::class, 'undo', 'money'], 'money.move' => [Cash::class, 'move', 'money'], 'money.opening' => [Cash::class, 'opening', 'approve'], 'fund.move' => [Cash::class, 'fund', 'money'],
+        'donation.take' => [Cash::class, 'donate', 'donate'], 'sale.make' => [Cash::class, 'sell', 'fees,store'], 'stock.write' => [Cash::class, 'stock', 'store,hostel'], 'pocket.write' => [Cash::class, 'pocket', 'fees,hostel'],
+        'wage.run' => [Cash::class, 'wages', 'money'], 'wage.pay' => [Cash::class, 'wage', 'money'], 'staff.pay' => [Cash::class, 'staffPay', 'money'], 'share.run' => [Cash::class, 'shares', 'money'], 'conflict.fix' => [Cash::class, 'conflict', 'fees,approve'],
+
+        'exam.save' => [Exams::class, 'save', 'exams'], 'paper.save' => [Exams::class, 'paper', 'exams'], 'paper.marks' => [Exams::class, 'marks', 'teach,exams'], 'exam.calc' => [Exams::class, 'calc', 'exams'], 'result.remark' => [Exams::class, 'remark', 'teach,exams'],
+        'exam.publish' => [Exams::class, 'publish', 'exams'], 'exam.fix' => [Exams::class, 'fix', 'exams,teach'], 'exam.seats' => [Exams::class, 'seats', 'exams'], 'paper.mcq' => [Exams::class, 'mcq', 'exams,teach'], 'omr.save' => [Exams::class, 'sheet', 'exams,teach'],
+        'attempt.start' => [Exams::class, 'start', 'home'], 'attempt.answer' => [Exams::class, 'finish', 'home'],
+
+        'record.save' => [Office::class, 'record', '*'], 'record.gone' => [Office::class, 'gone', '*'], 'notice.send' => [Office::class, 'notice', 'notice'], 'pickup.out' => [Office::class, 'handover', 'gate'], 'medicine.give' => [Office::class, 'give', 'teach,gate'],
+        'institute.save' => [Office::class, 'institute', 'settings'], 'approval.vote' => [Approvals::class, 'vote', 'approve'], 'closure.make' => [Office::class, 'closure', 'settings'], 'document.make' => [Office::class, 'document', 'students'], 'document.cancel' => [Office::class, 'documentCancel', 'approve'],
+        'talk.write' => [Office::class, 'talk', 'any'], 'talk.gone' => [Office::class, 'talkGone', 'approve'], 'complaint.step' => [Office::class, 'complaintStep', '*'], 'message.shared' => [Office::class, 'shared', '*'], 'staffleave.ask' => [Office::class, 'staffLeave', '*'],
+
+        'home.record' => [Home::class, 'record', 'home'], 'home.seen' => [Home::class, 'seen', 'home'], 'home.pin' => [Home::class, 'pickupPin', 'home'], 'home.consent' => [Home::class, 'consent', 'home'], 'complaint.make' => [Office::class, 'complaint', 'any'],
     ];
+
+    /** Answers with first PINs are given once and not kept. */
+    private const ONCE = ['pins.make', 'home.pin'];
 
     /** @param array{uuid: string, type: string, data: array<string, mixed>, at?: ?string, offline?: ?bool} $act @return array<string, mixed> */
     public function run(array $act): array
@@ -100,15 +77,13 @@ class Desk
                     return $before;
                 }
                 $result = $this->do($act['type'], $act['data'], $at);
-                Op::create(['uuid' => $act['uuid'], 'type' => $act['type'], 'result' => $result, 'member_id' => Tenant::member()?->id]);
+                Op::create(['uuid' => $act['uuid'], 'type' => $act['type'], 'result' => in_array($act['type'], self::ONCE, true) ? null : $result, 'member_id' => Tenant::member()?->id]);
 
                 return ['uuid' => $act['uuid'], 'ok' => true, 'result' => $result];
             });
         } catch (Throwable $e) {
             $no = self::refusal($e) ?? throw $e;
-            // Counted here, because what the act wrote is undone together with it.
-            isset($no->details['missed']) && Doors::missed(Member::findOrFail($no->details['missed']));
-            unset($act['data']['pin'], $act['data']['approve']);
+            unset($act['data']['pin']);
             if (! ($act['offline'] ?? false)) {
                 return ['uuid' => $act['uuid'], 'ok' => false, 'error' => ['code' => $no->reason, 'bn' => $no->bn, 'en' => $no->en] + $no->details];
             }
@@ -123,14 +98,16 @@ class Desk
         }
     }
 
-    /** One act, inside a change that is open. @param array<string, mixed> $data @return array<string, mixed>|null */
-    public function do(string $type, array $data, CarbonImmutable $at): ?array
+    /** One act, inside a change that is open. One that others said yes to is not asked again who may do it. @param array<string, mixed> $data @return array<string, mixed>|null */
+    public function do(string $type, array $data, CarbonImmutable $at, bool $approved = false): ?array
     {
-        [$class, $method, $roles, $right] = self::ACTS[$type] ?? throw new Refused('UNKNOWN', 'অ্যাপটি আপডেট করুন।', 'Please update the app.');
+        [$class, $method, $right] = self::ACTS[$type] ?? throw new Refused('UNKNOWN', 'অ্যাপটি আপডেট করুন।', 'Please update the app.');
         $me = Tenant::member();
-        if ($me !== null && (! $me->hasRole(...$roles) || ($right !== null && ! $me->can($right)))) {
-            throw new Refused('NOT_ALLOWED', 'এই কাজের অনুমতি আপনার নেই।', 'You are not allowed to do that.', 403);
-        }
+        $may = $approved || $me === null || match ($right) {
+            'any' => true, '*' => $me->isStaff(), 'home' => ! $me->isStaff(), '' => $me->role === 'owner',
+            default => collect(explode(',', $right))->contains(fn (string $r): bool => $me->can($r)),
+        };
+        $may || throw new Refused('NOT_ALLOWED', 'এই কাজের অনুমতি আপনার নেই।', 'You are not allowed to do that.', 403);
 
         return app($class)->$method($data, $at);
     }
