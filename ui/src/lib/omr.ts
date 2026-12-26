@@ -90,8 +90,9 @@ export function corners(g: Gray): number[] | null {
       const p = [0, 1, 2, 3].map((i) => o[(i + turn) % 4])
       if (dist(p[0], p[1]) > dist(p[1], p[2])) continue
       const k = warp(CORNERS, p.map((q) => [q.x, q.y] as Pt))
-      const white = light(g, k, [40, 20], 0, 1.5), mark = light(g, k, WAY, 0, 1.3), other = light(g, k, [184, 285], 0, 1.3)
-      if (mark > white * .7 || other < white * .7) continue
+      // Each place is compared with the paper right beside it, so a shadow over one side does not turn the sheet around.
+      const beside = (at: Pt) => light(g, k, at, 0, 1.3) / Math.max(1, light(g, k, at, 3.4, 4.4))
+      if (beside(WAY) > .7 || beside([184, 285]) < .7) continue
       const score = Math.abs(Math.log(way / (273 / 186))) + Math.abs(Math.log(e1)) + Math.abs(Math.log(e2)) + Math.abs(Math.log(area / want)) * .5
       if (score < top) { top = score; best = k }
     }
