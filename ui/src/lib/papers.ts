@@ -4,7 +4,7 @@ import { dataUrl, fileUrl } from './files'
 import { accountName, enrolled, familyOf, fundName, groupName, one_ } from './me'
 import { esc, inside, pageUrl, qr, type Line, type Paper } from './print'
 import type { Me, Row } from './types'
-import { age, bangla, day, dayName, hijri, hour, lastDay, month, monthName, n, num, t, taka, today, w, weekday } from './words'
+import { age, bangla, day, dayName, hijri, hour, language, lastDay, made, month, monthName, n, num, t, taka, today, w, weekday, type Lang } from './words'
 
 type I = Me['institute']
 export const head = async (i: I, title?: string, sub?: string, right = '') => `<div class="head">${i.logo ? `<img src="${await inside(i.logo)}">` : ''}<div><h1>${esc(i.name)}</h1>${i.name_ar && i.families.includes('madrasa') ? `<div class="ar">${esc(i.name_ar)}</div>` : ''}<p>${esc([i.address, n(i.phone)].filter(Boolean).join(' · '))}</p></div>${right}</div>${title ? `<h2 class="c">${esc(title)}</h2>${sub ? `<p class="c mute">${esc(sub)}</p>` : ''}<div style="height:8px"></div>` : ''}`
@@ -17,18 +17,18 @@ const PLAIN = '.plain{width:auto}.plain td{border:0;padding:1px 14px 1px 0}'
 export function receiptLines(me: Me, r: Row, name: string, more?: { due?: number }): Line[] {
   const i = me.institute, one = new Set((r.lines ?? []).map((l: Row) => l.student)).size < 2
   return [...(i.logo ? [] : []), { c: i.name, size: 27, bold: true }, ...(i.address ? [{ c: i.address, size: 18 }] : []), ...(i.phone ? [{ c: n(i.phone), size: 18 }] : []), { rule: true }, { l: `${t('রসিদ')} ${n(r.no)}`, r: day(r.day), bold: true }, { l: name }, { rule: 'dash' },
-    ...(r.lines ?? []).map((l: Row) => ({ l: one || !l.name ? t(l.label) : `${l.name}: ${t(l.label)}`, r: taka(l.amount) })), ...(r.goods ?? []).map((g: Row) => ({ l: `${g.name} × ${n(g.qty)}`, r: taka(g.qty * g.price) })), ...(r.fund ? [{ l: `${t('ফান্ড')}: ${r.fund}` }] : []), { rule: 'dash' }, { l: t('মোট'), r: taka(r.total), bold: true, size: 26 }, { l: t('মাধ্যম'), r: r.account_name ?? accountName(me, r.account) }, ...(more?.due ? [{ l: t('এরপর বাকি'), r: taka(more.due) }] : []),
+    ...(r.lines ?? []).map((l: Row) => ({ l: one || !l.name ? made(l.label) : `${l.name}: ${made(l.label)}`, r: taka(l.amount) })), ...(r.goods ?? []).map((g: Row) => ({ l: `${g.name} × ${n(g.qty)}`, r: taka(g.qty * g.price) })), ...(r.fund ? [{ l: `${t('ফান্ড')}: ${r.fund}` }] : []), { rule: 'dash' }, { l: t('মোট'), r: taka(r.total), bold: true, size: 26 }, { l: t('মাধ্যম'), r: r.account_name ?? accountName(me, r.account) }, ...(more?.due ? [{ l: t('এরপর বাকি'), r: taka(more.due) }] : []),
     ...(r.cancelled ? [{ c: t('এই রসিদ বাতিল'), bold: true }] : []), ...(i.settings.receipt_note ? [{ gap: 6 }, { c: i.settings.receipt_note, size: 18 }] : []), ...(r.token ? [{ gap: 8 }, { qr: pageUrl(me, `/r/${r.token}`) }] : []), { c: r.by ? `${t('আদায়কারী')}: ${r.by}` : '', size: 17 }].filter((l) => l.c !== '') as Line[]
 }
 export async function receiptPage(me: Me, r: Row, name: string, more?: { due?: number }): Promise<Paper> {
   const code = r.token ? `<div class="qr">${await qr(pageUrl(me, `/r/${r.token}`))}</div>` : ''
-  const copy = async (which: string) => `<div class="half">${await head(me.institute, t('রসিদ'), which, code)}<div class="two"><div>${t('রসিদ নম্বর')}: <b>${n(r.no)}</b></div><div>${t('তারিখ')}: <b>${day(r.day)}</b></div></div><p>${t('নাম')}: <b>${esc(name)}</b></p><table style="margin:8px 0"><tr><th>${t('বিবরণ')}</th><th class="e">${t('টাকা')}</th></tr>${(r.lines ?? []).map((l: Row) => `<tr><td>${esc([l.name, t(l.label)].filter(Boolean).join(': '))}</td><td class="e">${taka(l.amount)}</td></tr>`).join('')}${(r.goods ?? []).map((g: Row) => `<tr><td>${esc(g.name)} × ${n(g.qty)}</td><td class="e">${taka(g.qty * g.price)}</td></tr>`).join('')}${r.fund ? `<tr><td>${t('ফান্ড')}: ${esc(r.fund)}</td><td class="e">${taka(r.total)}</td></tr>` : ''}<tr><th>${t('মোট')}</th><th class="e">${taka(r.total)}</th></tr></table><p>${t('মাধ্যম')}: ${esc(r.account_name ?? accountName(me, r.account))}${more?.due ? ` · ${t('এরপর বাকি')}: <b>${taka(more.due)}</b>` : ''}</p>${r.cancelled ? `<p class="void">${t('বাতিল')}</p>` : ''}<p class="small">${esc(me.institute.settings.receipt_note)}</p><div class="signs" style="margin-top:9mm"><span></span><span>${esc(r.by ?? t('আদায়কারী'))}</span></div></div>`
+  const copy = async (which: string) => `<div class="half">${await head(me.institute, t('রসিদ'), which, code)}<div class="two"><div>${t('রসিদ নম্বর')}: <b>${n(r.no)}</b></div><div>${t('তারিখ')}: <b>${day(r.day)}</b></div></div><p>${t('নাম')}: <b>${esc(name)}</b></p><table style="margin:8px 0"><tr><th>${t('বিবরণ')}</th><th class="e">${t('টাকা')}</th></tr>${(r.lines ?? []).map((l: Row) => `<tr><td>${esc([l.name, made(l.label)].filter(Boolean).join(': '))}</td><td class="e">${taka(l.amount)}</td></tr>`).join('')}${(r.goods ?? []).map((g: Row) => `<tr><td>${esc(g.name)} × ${n(g.qty)}</td><td class="e">${taka(g.qty * g.price)}</td></tr>`).join('')}${r.fund ? `<tr><td>${t('ফান্ড')}: ${esc(r.fund)}</td><td class="e">${taka(r.total)}</td></tr>` : ''}<tr><th>${t('মোট')}</th><th class="e">${taka(r.total)}</th></tr></table><p>${t('মাধ্যম')}: ${esc(r.account_name ?? accountName(me, r.account))}${more?.due ? ` · ${t('এরপর বাকি')}: <b>${taka(more.due)}</b>` : ''}</p>${r.cancelled ? `<p class="void">${t('বাতিল')}</p>` : ''}<p class="small">${esc(me.institute.settings.receipt_note)}</p><div class="signs" style="margin-top:9mm"><span></span><span>${esc(r.by ?? t('আদায়কারী'))}</span></div></div>`
   return { name: `${t('রসিদ')} ${r.no}`, body: `<div class="page">${await copy(t('অভিভাবকের কপি'))}<hr class="cut">${await copy(t('অফিস কপি'))}</div>`, css: '.half{min-height:128mm}.cut{border:0;border-top:1px dashed #6b766f;margin:5mm 0}.head h1{font-size:15pt}', margin: '10mm' }
 }
 
 // ------------------------------------------------------------------ lists
 export type Table = { title: string; about?: string | null; columns: [string, string?][]; rows: (string | number | null)[][]; sum?: (string | number | null)[] | null; note?: string | null }
-export const cell = (v: string | number | null | undefined, type?: string): string => v === null || v === undefined || v === '' ? '' : type === 'money' ? taka(+v) : type === 'date' ? day(String(v)) : type === 'percent' ? `${num(v, 1)}%` : type === 'int' || type === 'num' ? num(v) : n(t(String(v)))
+export const cell = (v: string | number | null | undefined, type?: string): string => v === null || v === undefined || v === '' ? '' : type === 'money' ? taka(+v) : type === 'date' ? day(String(v)) : type === 'percent' ? `${num(v, 1)}%` : type === 'int' || type === 'num' ? num(v) : n(made(String(v)))
 export async function tablePage(me: Me, r: Table, wide = r.columns.length > 7): Promise<Paper> {
   const end = (x?: string) => x === 'money' || x === 'int' || x === 'num' || x === 'percent' ? ' class="e"' : ''
   return { name: r.title, wide, body: `${await head(me.institute, t(r.title), r.about ?? undefined)}<table class="small"><thead><tr><th>${t('নং')}</th>${r.columns.map((c) => `<th${end(c[1])}>${esc(t(c[0]))}</th>`).join('')}</tr></thead><tbody>${r.rows.map((x, i) => `<tr><td>${n(i + 1)}</td>${r.columns.map((c, j) => `<td${end(c[1])}>${esc(cell(x[j], c[1]))}</td>`).join('')}</tr>`).join('')}</tbody>${r.sum ? `<tfoot><tr><th></th>${r.columns.map((c, j) => `<th${end(c[1])}>${esc(cell(r.sum![j], c[1]))}</th>`).join('')}</tr></tfoot>` : ''}</table>${r.note ? `<p class="small">${esc(r.note)}</p>` : ''}${signs(me.institute)}` }
@@ -94,16 +94,29 @@ export async function omrPage(me: Me, paper: Row, count: number, sets: number, c
 }
 
 // ------------------------------------------------------------------ certificates and forms
-const WORDS: Record<string, (i: I, d: Row) => string> = {
+type Said = Record<string, (i: I, d: Row) => string>
+const WORDS: Record<Lang, Said> = { bn: {
   tc: (i, d) => `এই মর্মে ছাড়পত্র দেওয়া যাচ্ছে যে ${d.name}${kin(d)}, ${d.group ?? ''}${d.roll ? `, রোল ${n(d.roll)}` : ''}, ${i.name}-এ ${d.joined_on ? `${day(d.joined_on)} থেকে ` : ''}অধ্যয়ন করেছে। অভিভাবকের আবেদনে তাকে ছাড়পত্র দেওয়া হলো। আমরা তার উজ্জ্বল ভবিষ্যৎ কামনা করি।`,
   praise: (i, d) => `${d.name}${kin(d)}, ${i.name}-এর ${d.group ?? ''}-এর একজন ${w('student')}${d.roll ? `, রোল ${n(d.roll)}` : ''}। আমাদের জানা মতে তার স্বভাব ও আচরণ ভালো। আমরা তার সার্বিক সাফল্য কামনা করি।`,
   proof: (i, d) => `এই মর্মে প্রত্যয়ন করা যাচ্ছে যে ${d.name}${kin(d)}${d.born_on ? `, জন্ম তারিখ ${day(d.born_on)}` : ''}, ${i.name}-এর ${d.group ?? ''}-এ${d.roll ? ` রোল ${n(d.roll)} নিয়ে` : ''} অধ্যয়নরত।`,
   course: (i, d) => `${d.name} ${i.name}-এ "${d.group ?? ''}" সফলভাবে সম্পন্ন করেছে।`, hifz: (i, d) => `${d.name}${kin(d)} ${i.name}-এ পবিত্র কোরআনের হিফজ সম্পন্ন করেছে।`, award: (i, d) => `${d.name}, ${d.group ?? ''}, ${i.name} থেকে এই সনদ পেয়েছে।`,
-}
-const kin = (d: Row) => [d.father && `, পিতা: ${d.father}`, d.mother && `, মাতা: ${d.mother}`].filter(Boolean).join('')
+}, en: {
+  tc: (i, d) => `This is to certify that ${d.name}${kin(d)}${of(d)}, studied at ${i.name}${d.joined_on ? ` from ${day(d.joined_on)}` : ''}. This transfer certificate is given at the request of the guardian. We wish every success in the future.`,
+  praise: (i, d) => `${d.name}${kin(d)}${of(d)}, is a ${w('student').toLowerCase()} of ${i.name}. To the best of our knowledge the character and conduct of ${d.name} are good. We wish every success.`,
+  proof: (i, d) => `This is to certify that ${d.name}${kin(d)}${d.born_on ? `, born on ${day(d.born_on)}` : ''}${of(d)}, is studying at ${i.name}.`,
+  course: (i, d) => `${d.name} has successfully completed "${d.group ?? ''}" at ${i.name}.`, hifz: (i, d) => `${d.name}${kin(d)} has completed the hifz of the Holy Quran at ${i.name}.`, award: (i, d) => `${d.name}${of(d)}, has received this certificate from ${i.name}.`,
+}, ar: {
+  tc: (i, d) => `تشهد ${i.name} بأن ${d.name}${kin(d)}${of(d)}، قد درس لديها${d.joined_on ? ` منذ ${day(d.joined_on)}` : ''}. وقد مُنحت شهادة النقل هذه بناءً على طلب ولي الأمر، مع تمنياتنا بمستقبل مشرق.`,
+  praise: (i, d) => `تشهد ${i.name} بأن ${d.name}${kin(d)}${of(d)}، من طلابها، وهو على حد علمنا حسن السيرة والسلوك. نتمنى له كل التوفيق.`,
+  proof: (i, d) => `تشهد ${i.name} بأن ${d.name}${kin(d)}${d.born_on ? `، المولود بتاريخ ${day(d.born_on)}` : ''}${of(d)}، مقيد لديها ويواصل دراسته.`,
+  course: (i, d) => `أتم ${d.name} بنجاح «${d.group ?? ''}» في ${i.name}.`, hifz: (i, d) => `أتم ${d.name}${kin(d)} حفظ القرآن الكريم في ${i.name}.`, award: (i, d) => `مُنح ${d.name}${of(d)} هذه الشهادة من ${i.name}.`,
+} }
+const comma = () => language() === 'ar' ? '،' : ','
+const kin = (d: Row) => [d.father && `${comma()} ${t('পিতা')}: ${d.father}`, d.mother && `${comma()} ${t('মাতা')}: ${d.mother}`].filter(Boolean).join('')
+const of = (d: Row) => (d.group ? `${comma()} ${d.group}` : '') + (d.roll ? `${comma()} ${t('রোল')} ${n(d.roll)}` : '')
 export async function certificatePage(me: Me, docs: Row[], names: Record<string, string>): Promise<Paper> {
   const i = me.institute, fine = ['course', 'hifz', 'award', 'praise'].includes(docs[0]?.type)
-  return { name: `${t(names[docs[0]?.type] ?? '')} ${docs[0]?.no ?? ''}`, wide: fine, body: (await Promise.all(docs.map(async (d) => `<div class="page ${fine ? 'fine' : ''}">${await head(i, undefined, undefined, `<div class="qr">${await qr(pageUrl(me, `/v/${d.token}`))}</div>`)}<div class="two"><span>${t('নং')}: ${n(d.no)}</span><span>${t('তারিখ')}: ${day(d.day)}</span></div><h1 class="c t">${t(names[d.type] ?? '')}</h1><p class="x">${esc(d.data.text || (WORDS[d.type] ?? WORDS.proof)(i, d.data))}</p>${d.cancelled ? `<p class="void">${t('বাতিল')}</p>` : ''}${signs(i)}</div>`))).join(''), css: '.t{margin:10mm 0 7mm;font-size:24pt}.x{font-size:14pt;line-height:2;text-align:justify}.fine{border:3px double #17211C;padding:12mm;min-height:180mm}.signs{margin-top:28mm}.qr{flex:none!important}' }
+  return { name: `${t(names[docs[0]?.type] ?? '')} ${docs[0]?.no ?? ''}`, wide: fine, body: (await Promise.all(docs.map(async (d) => `<div class="page ${fine ? 'fine' : ''}">${await head(i, undefined, undefined, `<div class="qr">${await qr(pageUrl(me, `/v/${d.token}`))}</div>`)}<div class="two"><span>${t('নং')}: ${n(d.no)}</span><span>${t('তারিখ')}: ${day(d.day)}</span></div><h1 class="c t">${t(names[d.type] ?? '')}</h1><p class="x">${esc(d.data.text || (WORDS[language()][d.type] ?? WORDS[language()].proof)(i, d.data))}</p>${d.cancelled ? `<p class="void">${t('বাতিল')}</p>` : ''}${signs(i)}</div>`))).join(''), css: '.t{margin:10mm 0 7mm;font-size:24pt}.x{font-size:14pt;line-height:2;text-align:justify}.fine{border:3px double #17211C;padding:12mm;min-height:180mm}.signs{margin-top:28mm}.qr{flex:none!important}' }
 }
 export async function formPage(me: Me, a?: Row): Promise<Paper> {
   const line = (k: string, v?: unknown) => `<div class="l"><span>${esc(k)}</span><b>${esc(v ?? '')}</b></div>`

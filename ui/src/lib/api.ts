@@ -1,4 +1,4 @@
-import { language } from './words'
+import { told } from './words'
 
 export const APP = __APP__
 const page = (window as unknown as { ACADEMY?: { root: string; site: string | null } }).ACADEMY
@@ -11,7 +11,7 @@ export const SITE = page?.site ?? null
 export class Refused extends Error {
   code: string; ask: boolean; status: number
   constructor(public body: { code?: string; bn?: string; en?: string; ask?: boolean; message?: string }, status: number) {
-    super((language() === 'bn' ? body.bn : body.en ?? body.bn) ?? body.message ?? 'Error')
+    super(told(body) ?? body.message ?? 'Error')
     this.code = body.code ?? 'ERROR'; this.ask = body.ask ?? false; this.status = status
   }
 }

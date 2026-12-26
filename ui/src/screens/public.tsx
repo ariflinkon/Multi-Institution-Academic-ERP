@@ -4,7 +4,7 @@ import { native } from '../lib/native'
 import { go, path, query, to, usePath } from '../lib/route'
 import { colours, letters } from '../lib/theme'
 import type { Letters, Row } from '../lib/types'
-import { day, dayName, hour, moment, n, num, plain, t, taka } from '../lib/words'
+import { day, dayName, hour, made, moment, n, num, plain, t, taka } from '../lib/words'
 import { Area, Field, Select, Text } from '../parts/form'
 import { Icon } from '../parts/icons'
 import { Asked, Btn, Empty, Mark, Part, submit, useAsk, useDo } from '../parts/ui'
@@ -28,7 +28,7 @@ function Check({ url, children }: { url: string; children: (x: Row) => ReactNode
   return <main className="page site"><Asked of={a} lines={3}>{(x) => <><Head i={(x as Row).institute} />{children(x as Row)}</>}</Asked></main>
 }
 const Line = ({ a, b }: { a: ReactNode; b: ReactNode }) => <li><div className="line"><span>{a}</span><b>{b}</b></div></li>
-const Receipt = ({ x }: { x: Row }) => <Part title={t('রসিদ নম্বর {0}', n(x.no))} does={x.cancelled ? <Mark is="bad">{t('বাতিল')}</Mark> : <Mark is="good">{t('আসল রসিদ')}</Mark>}><ul className="lines">{x.name && <Line a={t('নাম')} b={x.name} />}<Line a={t('তারিখ')} b={day(x.day)} />{x.fund && <Line a={t('ফান্ড')} b={t(x.fund)} />}{x.lines.map((l: Row, j: number) => <Line key={j} a={<>{l.label}{l.name && l.name !== x.name && <small>{l.name}</small>}</>} b={taka(l.amount)} />)}<Line a={t('মোট')} b={taka(x.total)} /><Line a={t('মাধ্যম')} b={t(x.account)} /></ul>{x.note && <p>{x.note}</p>}</Part>
+const Receipt = ({ x }: { x: Row }) => <Part title={t('রসিদ নম্বর {0}', n(x.no))} does={x.cancelled ? <Mark is="bad">{t('বাতিল')}</Mark> : <Mark is="good">{t('আসল রসিদ')}</Mark>}><ul className="lines">{x.name && <Line a={t('নাম')} b={x.name} />}<Line a={t('তারিখ')} b={day(x.day)} />{x.fund && <Line a={t('ফান্ড')} b={t(x.fund)} />}{x.lines.map((l: Row, j: number) => <Line key={j} a={<>{made(l.label)}{l.name && l.name !== x.name && <small>{l.name}</small>}</>} b={taka(l.amount)} />)}<Line a={t('মোট')} b={taka(x.total)} /><Line a={t('মাধ্যম')} b={t(x.account)} /></ul>{x.note && <p>{x.note}</p>}</Part>
 const Paper = ({ x }: { x: Row }) => <Part title={t(x.type)} does={x.cancelled ? <Mark is="bad">{t('বাতিল')}</Mark> : <Mark is="good">{t('আসল কাগজ')}</Mark>}><ul className="lines"><Line a={t('নম্বর')} b={n(x.no)} /><Line a={t('নাম')} b={x.name} />{x.group && <Line a={t('শ্রেণি বা ব্যাচ')} b={x.group} />}<Line a={t('তারিখ')} b={day(x.day)} /></ul></Part>
 const Marks = ({ x }: { x: Row }) => <Part title={x.exam} does={<Mark is="good">{t('আসল নম্বরপত্র')}</Mark>}><ul className="lines"><Line a={t('নাম')} b={x.name} /><Line a={t('রোল')} b={n(x.roll)} /><Line a={t('মোট নম্বর')} b={`${num(x.total)}/${num(x.full)}`} />{x.gpa !== null && <Line a="GPA" b={num(x.gpa)} />}{x.grade && <Line a={t('গ্রেড')} b={t(x.grade)} />}</ul></Part>
 

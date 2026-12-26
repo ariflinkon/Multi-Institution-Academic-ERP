@@ -1,1 +1,0 @@
-import{Qt as e}from"./main-CmmH2c20.js";var t=class extends e{async show(e){}async hide(e){}};export{t as SplashScreenWeb};

@@ -3,7 +3,7 @@ import { enrolled, groupName, groups, inGroup, phoneOf, useMe, find } from '../l
 import { query } from '../lib/route'
 import { act, all, net, one, records, uuid } from '../lib/store'
 import type { Row } from '../lib/types'
-import { n, t, today } from '../lib/words'
+import { n, t, today, told } from '../lib/words'
 import { Area, Face, Field, FilePick, Num, Photo, Stars, Text } from '../parts/form'
 import { Icon } from '../parts/icons'
 import { Scanner } from '../parts/scan'
@@ -29,7 +29,7 @@ export function Pickup() {
 function Give({ kid, close }: { kid: string; close: () => void }) {
   const { can } = useMe(), s = one('students', kid), may = records('pickup').filter((r) => r.data.student === kid && r.state === 'yes'), no = records('blocked').filter((r) => r.data.student === kid), [other, setOther] = useState<Row | null>(null), [out, setOut] = useState<Row | null>(null), { run, busy } = useDo(), phone = phoneOf(s)
   const give = async (d: Row) => { const r = await run(() => act('pickup.out', { uuid: uuid(), student: kid, ...d })); if (r) { if (r.given || r.later) close(); else setOut(r) } }
-  if (out) return <Sheet title={t('শিশুকে দেবেন না')} close={close}><div className="warnbox bad" role="alert"><Icon name="warn" size={32} /><b>{t(out.bn)}</b></div>{out.blocked && <p className="bad"><b>{t('এই ব্যক্তিকে নিতে নিষেধ করা আছে।')}</b></p>}<div className="row"><span className="grow">{t('অভিভাবককে ফোন করুন')}</span><Call phone={phone} /></div><Btn onClick={close} wide>{t('বুঝেছি')}</Btn></Sheet>
+  if (out) return <Sheet title={t('শিশুকে দেবেন না')} close={close}><div className="warnbox bad" role="alert"><Icon name="warn" size={32} /><b>{told(out)}</b></div>{out.blocked && <p className="bad"><b>{t('এই ব্যক্তিকে নিতে নিষেধ করা আছে।')}</b></p>}<div className="row"><span className="grow">{t('অভিভাবককে ফোন করুন')}</span><Call phone={phone} /></div><Btn onClick={close} wide>{t('বুঝেছি')}</Btn></Sheet>
   return <Sheet title={s?.name} close={close}>
     {no.length > 0 && can('blocked') && <div className="warnbox bad" role="alert"><Icon name="warn" /><div className="stack tight"><b>{t('এদের কাছে কখনো দেবেন না')}</b>{no.map((r) => <div key={r.uuid} className="row"><Photo id={r.data.file} /><span><b>{r.data.name}</b> {r.data.relation && `(${r.data.relation})`}<small>{r.data.why}</small></span></div>)}</div></div>}
     <Part title={t('কে এসেছেন?')}>{may.length ? <ul className="lines">{may.map((r) => <li key={r.uuid}><div className="line">{r.data.file ? <Photo id={r.data.file} big /> : <Mark is="none">{t('ছবি নেই')}</Mark>}<span><b>{r.data.name}</b><small>{r.data.relation} · {n(r.data.phone)}</small></span><Btn kind="main" icon="hand" busy={busy} onClick={() => give({ pickup: r.uuid })}>{t('এঁর কাছে দিন')}</Btn></div></li>)}</ul> : <p className="mute">{t('এই শিশুর তালিকায় অনুমোদিত কেউ নেই।')}</p>}</Part>

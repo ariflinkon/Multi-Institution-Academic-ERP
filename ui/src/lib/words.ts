@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
+import { PIECES } from '../words/pieces'
 
 export type Lang = 'bn' | 'en' | 'ar'
 /** The languages that can be chosen: those with a complete list in words/. */
-export const LANGS: [Lang, string][] = [['bn', 'বাংলা']]
+export const LANGS: [Lang, string][] = [['bn', 'বাংলা'], ['en', 'English'], ['ar', 'العربية']]
 let lang: Lang = 'bn'
 let dict: Record<string, string> = {}
 let own: Record<string, string> = {}
@@ -27,6 +28,17 @@ export const w = (k: string) => { const x = own[k] ?? k; return dict[x] ?? x }
 export function t(text: string, ...fill: (string | number | null | undefined)[]): string {
   return (dict[text] ?? text).replace(/\{(\w+)\}/g, (_, k: string) => /^\d+$/.test(k) ? String(fill[+k] ?? '') : w(k))
 }
+/** A text the server put together, such as the label of a bill (জানুয়ারি ২০২৬ মাসিক বেতন): the known parts are translated, names stay as they are. */
+export function made(text?: string | null): string {
+  if (!text || lang === 'bn') return text ?? ''
+  if (dict[text]) return t(text)
+  const known = PIECES[lang]
+  return n(text.replace(MADE, (x) => known[x] ?? dict[x] ?? x).replace(/[০-৯]/g, (d) => String(BN.indexOf(d))))
+}
+/** What the server refuses, in the language of the reader. */
+export const told = (x: { bn?: string; en?: string }): string | undefined => lang === 'bn' ? x.bn ?? x.en : (lang === 'ar' && x.bn && dict[x.bn]) || (x.en ?? x.bn)
+// Only whole words, so that মে in মেহেদী stays a name.
+const MADE = new RegExp(`(?<![\\p{L}\\p{M}])(?:${Object.keys(PIECES.en).sort((a, b) => b.length - a.length).map((x) => x.replace(/[()]/g, '\\$&')).join('|')})(?![\\p{L}\\p{M}])`, 'gu')
 const BN = '০১২৩৪৫৬৭৮৯', AR = '٠١٢٣٤٥٦٧٨٩'
 /** Digits as they are written in the chosen language. */
 export const n = (x: string | number | null | undefined): string => x === null || x === undefined ? '' : lang === 'en' ? String(x) : String(x).replace(/\d/g, (d) => (lang === 'ar' ? AR : BN)[+d])
@@ -44,7 +56,7 @@ export const num = (x: number | string | null | undefined, most = 2) => x === nu
 const MONTHS = { bn: ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'], en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'] }
 const DAYS = { bn: ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহস্পতি', 'শুক্র', 'শনি'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] }
 const HIJRI = { bn: ['মুহাররম', 'সফর', 'রবিউল আউয়াল', 'রবিউস সানি', 'জুমাদাল উলা', 'জুমাদাস সানি', 'রজব', 'শাবান', 'রমজান', 'শাওয়াল', 'জিলকদ', 'জিলহজ'], en: ['Muharram', 'Safar', 'Rabi I', 'Rabi II', 'Jumada I', 'Jumada II', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhul Qadah', 'Dhul Hijjah'], ar: ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'] }
-const BANGLA = ['বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন', 'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র']
+const BANGLA = { bn: ['বৈশাখ', 'জ্যৈষ্ঠ', 'আষাঢ়', 'শ্রাবণ', 'ভাদ্র', 'আশ্বিন', 'কার্তিক', 'অগ্রহায়ণ', 'পৌষ', 'মাঘ', 'ফাল্গুন', 'চৈত্র'], en: ['Boishakh', 'Joishtho', 'Asharh', 'Srabon', 'Bhadro', 'Ashwin', 'Kartik', 'Ogrohayon', 'Poush', 'Magh', 'Falgun', 'Choitro'], ar: ['بويشاخ', 'جويشتو', 'آشار', 'شرابون', 'بهادرو', 'آشوين', 'كارتيك', 'أغروهايون', 'بوش', 'ماغ', 'فالغون', 'تشويترو'] }
 const pad = (x: number) => String(x).padStart(2, '0')
 export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 export const today = () => iso(new Date())
@@ -83,6 +95,6 @@ export function bangla(d: string): string {
   const len = [31, 31, 31, 31, 31, 31, 30, 30, 30, 30, leap ? 30 : 29, 30]
   let m = 0
   while (left >= len[m]) left -= len[m++]
-  return `${n(left + 1)} ${BANGLA[m]} ${n(year - 593)}`
+  return `${n(left + 1)} ${BANGLA[lang][m]} ${n(year - 593)}`
 }
 export const age = (born?: string | null) => { if (!born) return null; const a = at(born), b = new Date(); return b.getFullYear() - a.getFullYear() - (b < new Date(b.getFullYear(), a.getMonth(), a.getDate()) ? 1 : 0) }

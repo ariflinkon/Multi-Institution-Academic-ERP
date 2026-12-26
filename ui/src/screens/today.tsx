@@ -4,13 +4,13 @@ import { whatsapp } from '../lib/native'
 import { go, to } from '../lib/route'
 import { act, all, one, records, uuid } from '../lib/store'
 import type { Row } from '../lib/types'
-import { bangla, clock, day, dayName, hijri, hour, n, t, taka, today, weekday } from '../lib/words'
+import { bangla, clock, day, dayName, hijri, hour, n, t, taka, today, weekday, language } from '../lib/words'
 import { StaffPick } from '../parts/form'
 import { Icon } from '../parts/icons'
 import { Btn, LinkBtn, Mark, Page, Part, Sheet, useAsk, useDo } from '../parts/ui'
 import { useState } from 'react'
 
-export const Dates = () => { const { is, set } = useMe(), d = today(); return <div className="date"><b>{dayName(weekday(d))}{t('বার')}, {day(d)}</b><span>{bangla(d)}{is('madrasa') && ` · ${hijri(d, set.hijri_shift)}`}</span></div> }
+export const Dates = () => { const { is, set } = useMe(), d = today(); return <div className="date"><b>{dayName(weekday(d))}{language() === 'bn' && t('বার')}, {day(d)}</b><span>{bangla(d)}{is('madrasa') && ` · ${hijri(d, set.hijri_shift)}`}</span></div> }
 const Say = ({ to: at, icon, children }: { to?: string; icon?: string; children: React.ReactNode }) => <li>{icon && <Icon name={icon} size={20} />}{at ? <a {...to(at)}>{children}</a> : <span>{children}</span>}{at && <Icon name="right" size={18} />}</li>
 
 /** Everybody starts with what has to be done today. The page differs with the work of the person. */

@@ -8,9 +8,11 @@ State on 2026-12-27. Branch `claude/project-thread-hncv5b`. **Server and app are
 - GeckoX-License-Panel 2.19.0, branch `claude/project-thread-hncv5b`: the product and 36 plans.
 - GeckoX-Business-Hub, branch `claude/project-thread-hncv5b`: product, prices, four landing pages, settings form, several licences for one owner.
 
+## Languages
+Bangla, English and Arabic are complete. `ui/src/words/en.ts` and `ar.ts` have the Bangla text as the key, for every `t('…')` and the labels the server sends; `pieces.ts` has the parts of texts the server puts together. `npm test` names every text that is missing, so a new `t('…')` needs a line in both. What an institute writes itself (names, classes, texts of messages) stays as written. Messages to guardians are sent in Bangla and can be changed under Settings.
+
 ## Not finished
-1. English and Arabic: `ui/src/words/en.ts` and `ar.ts` are empty (default export: Bangla text => translation, for every `t('…')` and the labels the server sends). Fill one, then add it to `LANGS` in `ui/src/lib/words.ts`; until then the choice of a language is hidden.
-2. Going live, see `docs/deploy.md`. Whatever is live is noted there.
+Whatever is live is noted in `docs/deploy.md`.
 
 ## How to run
 ```
@@ -193,8 +195,8 @@ Every feature of the first version, with the numbers of the request. `[x]` = wri
 - [x] 116. কাগজের মেয়াদের রিমাইন্ডার
 - [x] 117. একাধিক শাখা ও তুলনা
 - [x] 118. অনুমতি, অডিট লগ, অ্যাপ পিন, ফিঙ্গারপ্রিন্ট
-- [ ] 119. তিন ভাষা, ব্যাকআপ, ডেটা ডাউনলোড, সাহায্য
-- [ ] 120. ট্রায়াল, প্যাকেজ, কুপন, রেফারেল
+- [x] 119. তিন ভাষা, ব্যাকআপ, ডেটা ডাউনলোড, সাহায্য
+- [x] 120. ট্রায়াল, প্যাকেজ, কুপন, রেফারেল
 
 ## ত. কোচিং সেন্টার
 
