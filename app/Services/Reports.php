@@ -59,7 +59,7 @@ class Reports
             $r['columns'][$i] = ['label' => $c[0], 'type' => $c[1] ?? 'text'];
         }
 
-        return ['name' => $name, 'title' => $title, 'about' => $r['about'] ?? null, 'columns' => $r['columns'], 'rows' => array_values($r['rows']), 'sum' => $r['sum'] ?? self::sums($r['columns'], $r['rows']), 'note' => $r['note'] ?? null];
+        return ['name' => $name, 'title' => $title, 'about' => $r['about'] ?? null, 'columns' => array_map(array_values(...), $r['columns']), 'rows' => array_values($r['rows']), 'sum' => $r['sum'] ?? self::sums($r['columns'], $r['rows']), 'note' => $r['note'] ?? null];
     }
 
     /** @param list<array{label: string, type: string}> $columns @param array<int, list<mixed>> $rows @return list<int|null>|null */

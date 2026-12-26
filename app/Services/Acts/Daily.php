@@ -33,7 +33,7 @@ class Daily
      */
     public function mark(array $d, CarbonImmutable $at): array
     {
-        $d = In::check($d, ['uuid' => 'required|uuid', 'group' => 'required|uuid', 'day' => 'required|date_format:Y-m-d', 'slot' => 'nullable|string|max:12', 'marks' => 'required|array|max:600', 'marks.*' => 'array|max:3']);
+        $d = In::check($d, ['uuid' => 'required|uuid', 'group' => 'required|uuid', 'day' => 'required|date_format:Y-m-d', 'slot' => 'nullable|string|max:12', 'marks' => 'present|array|max:600', 'marks.*' => 'array|max:3']);
         // The driver writes only who gets on and off the bus.
         $me = Tenant::member();
         $me === null || $me->can('attend') || str_starts_with($d['slot'] ?? '', 'bus:') || Reach::no();

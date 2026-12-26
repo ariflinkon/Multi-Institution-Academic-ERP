@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Component, createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Refused, Silent } from '../lib/api'
 import { back, to } from '../lib/route'
 import { n, t, useLang } from '../lib/words'
@@ -16,6 +16,13 @@ export const Empty = ({ icon = 'paper', title, children }: { icon?: string; titl
 export const Loading = ({ lines = 6 }: { lines?: number }) => <div className="loading" role="status" aria-label={t('আসছে…')}>{Array.from({ length: lines }, (_, i) => <i key={i} style={{ width: `${92 - (i * 17) % 40}%` }} />)}</div>
 export const Oops = ({ error, again }: { error: unknown; again?: () => void }) => <div className="empty oops"><Icon name={error instanceof Silent ? 'nocloud' : 'warn'} size={40} /><p>{error instanceof Silent ? t('ইন্টারনেট নেই। এই পাতাটি দেখতে সংযোগ লাগবে।') : error instanceof Refused ? error.message : t('কিছু একটা ঠিক হয়নি।')}</p>{again && <Btn icon="undo" onClick={again}>{t('আবার চেষ্টা করুন')}</Btn>}</div>
 export const Person = ({ src, name, size = 40 }: { src?: string | null; name: string; size?: number }) => src ? <img className="face" src={src} alt="" width={size} height={size} /> : <span className="face" style={{ width: size, height: size, fontSize: size * .42 }} aria-hidden="true">{Array.from(name.replace(/^(মোঃ|মোছাঃ|মো\.|মুহাম্মদ|Md\.?)\s*/i, ''))[0] ?? '?'}</span>
+
+/** A screen that breaks says so and leaves the menu alone. */
+export class Guard extends Component<{ children: ReactNode }, { bad: unknown }> {
+  state = { bad: null as unknown }
+  static getDerivedStateFromError(bad: unknown) { return { bad } }
+  render() { return this.state.bad ? <main className="page"><Empty icon="warn" title={t('এই পাতাটি দেখানো যাচ্ছে না। আপনার তথ্য ঠিক আছে।')}><Btn onClick={() => location.reload()}>{t('আবার খুলুন')}</Btn></Empty></main> : this.props.children }
+}
 
 // ------------------------------------------------------------------ the page
 export function Page({ title, sub, up, actions, children, wide }: { title: ReactNode; sub?: ReactNode; up?: string; actions?: ReactNode; children: ReactNode; wide?: boolean }) {

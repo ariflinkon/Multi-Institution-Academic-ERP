@@ -48,6 +48,7 @@ class FlowTest extends TestCase
         [$i, $g] = $this->school();
         $s = $this->student('করিম নমুনা', '01711111111', [['group' => $g, 'roll' => 1, 'joined_on' => now()->startOfMonth()->format('Y-m-d')]]);
         $e = $this->on($s, $g);
+        $this->act('sheet.mark', ['uuid' => self::id(), 'group' => $g, 'day' => today()->subDay()->format('Y-m-d'), 'marks' => []]); // everybody came
         $this->act('sheet.mark', ['uuid' => self::id(), 'group' => $g, 'day' => today()->format('Y-m-d'), 'marks' => [$e->uuid => ['A']]]);
         $this->act('sheet.mark', ['uuid' => self::id(), 'group' => $g, 'day' => today()->format('Y-m-d'), 'marks' => [$e->uuid => ['P']]]);
 

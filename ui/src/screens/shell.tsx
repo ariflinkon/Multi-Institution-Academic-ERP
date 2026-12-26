@@ -7,7 +7,7 @@ import { all, flush, keepLogin, kept_, net, records, waiting, wipe } from '../li
 import type { Row } from '../lib/types'
 import { day, moment, n, t } from '../lib/words'
 import { Icon } from '../parts/icons'
-import { Asked, Btn, Empty, Loading, Page, Sheet, useAsk, useOver } from '../parts/ui'
+import { Guard, Asked, Btn, Empty, Loading, Page, Sheet, useAsk, useOver } from '../parts/ui'
 import { bottom, ways } from './nav'
 import { Institutes } from './institutes'
 
@@ -55,7 +55,7 @@ export default function Shell() {
     <div>
       <div className="bar1"><button className="who" onClick={() => setPlaces(true)}><img src={logo} alt="" /><b>{i.name}</b></button><a {...to('/students?find=1')} aria-label={t('খুঁজুন')}><Icon name="search" /></a><button aria-label={t('খবর')} onClick={() => { setNews(true); setFresh(false); get('pulse').then((p) => localStorage.setItem('news', String(p.news ?? '')), () => {}) }}><Icon name="bell" />{fresh && <b className="dot">!</b>}</button><button className="deskonly" onClick={() => setPlaces(true)} aria-label={t('আমার অ্যাকাউন্ট')}><Icon name="person" /></button></div>
       <Strips />
-      <Suspense fallback={<main className="page"><Loading /></main>}>{name === 'more' ? <Page title={t('সব মেনু')}><div className="menu">{list.map((g) => <section key={g.title}><h2>{t(g.title)}</h2><nav>{g.list.map((x) => link(x))}</nav></section>)}</div></Page> : Now ? <Now key={at} id={rest[0] ? decodeURIComponent(rest[0]) : undefined} /> : <Page title={t('পাতাটি নেই')}><Empty icon="search" title={t('এই ঠিকানায় কিছু নেই। মেনু থেকে বেছে নিন।')} /></Page>}</Suspense>
+      <Guard key={at}><Suspense fallback={<main className="page"><Loading /></main>}>{name === 'more' ? <Page title={t('সব মেনু')}><div className="menu">{list.map((g) => <section key={g.title}><h2>{t(g.title)}</h2><nav>{g.list.map((x) => link(x))}</nav></section>)}</div></Page> : Now ? <Now key={at} id={rest[0] ? decodeURIComponent(rest[0]) : undefined} /> : <Page title={t('পাতাটি নেই')}><Empty icon="search" title={t('এই ঠিকানায় কিছু নেই। মেনু থেকে বেছে নিন।')} /></Page>}</Suspense></Guard>
     </div>
     <nav className="bottom" aria-label={t('নিচের মেনু')}>{link({ at: '/', name: 'আজ', icon: 'today' })}{b.left && link(b.left)}{b.mid && link(b.mid, 'do')}{b.right && link(b.right)}{link({ at: '/more', name: 'আরও', icon: 'menu' })}</nav>
     {news && <News close={() => setNews(false)} />}
