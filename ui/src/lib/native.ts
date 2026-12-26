@@ -10,7 +10,7 @@ export const native = {
   async finger(why: string): Promise<boolean> {
     if (!__APP__) return false
     const { BiometricAuth } = await import('@aparajita/capacitor-biometric-auth')
-    try { await BiometricAuth.authenticate({ reason: why, androidTitle: why, allowDeviceCredential: false }); return true } catch { return false }
+    try { await BiometricAuth.authenticate({ reason: why, androidTitle: why, allowDeviceCredential: true }); return true } catch { return false }
   },
   async hasFinger(): Promise<boolean> {
     if (!__APP__) return false

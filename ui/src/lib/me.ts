@@ -49,4 +49,5 @@ export const slotsOn = (weekday: number, who?: string, group?: string) => {
 /** The groups somebody teaches: as class teacher, by subject or by timetable. */
 export const mine = (who: string) => { const ids = new Set<string>(); for (const g of groups()) if (g.teacher === who || g.times?.some((x: Row) => x.teacher === who)) ids.add(g.uuid); for (const s of all('subjects')) if (s.teacher === who && s.is_active) ids.add(s.group); for (const r of records('slot')) if (r.data.member === who) ids.add(r.data.group); return groups().filter((g) => ids.has(g.uuid)) }
 export const people = (x: number) => t('{0} জন', n(x))
+export const one_ = one
 export { w }
