@@ -94,7 +94,7 @@ class Feed
             'families' => $names ? ($all && $branch === null ? Family::query() : Family::whereIn('id', Student::whereIn('id', $people)->orWhere(fn ($q) => $all ? $q->where('branch_id', $branch) : $q->whereRaw('1=0'))->select('family_id'))) : null,
             'students' => $names ? ($all ? Student::when($branch, fn ($q) => $q->where('branch_id', $branch)) : Student::whereIn('id', $people)) : null,
             'enrolments' => $names ? $mine(Enrolment::query()) : null,
-            'sheets' => $can('attend', 'students', 'reports') ? $mine(Sheet::where('day', '>=', $since(70))) : null,
+            'sheets' => $can('attend', 'students', 'reports') ? $mine(Sheet::where('day', '>=', $since(70))) : ($can('transport') ? Sheet::where('day', '>=', $since(7))->where('slot', 'like', 'bus:%') : null),
             'staff_days' => StaffDay::where('day', '>=', $since(62))->when(! $can('staff', 'settings'), fn ($q) => $q->where('member_id', $this->me->id)),
             'charges' => $can('fees') ? $mine(Charge::query()) : null,
             'receipts' => $can('fees', 'money', 'donate') ? Receipt::where('day', '>=', $since(120))->when($branch, fn ($q) => $q->where('branch_id', $branch))->when(! $can('fees', 'money'), fn ($q) => $q->where('member_id', $this->me->id)) : null,

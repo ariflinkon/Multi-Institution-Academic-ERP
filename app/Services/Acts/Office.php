@@ -509,7 +509,7 @@ class Office
         'talk_from' => 'date_format:H:i', 'talk_to' => 'date_format:H:i', 'waqts' => 'array', 'waqts.*' => 'in:fajr,zuhr,asr,maghrib,isha', 'late_after' => 'date_format:H:i', 'staff_late_after' => 'date_format:H:i',
         'mushaf' => 'array', 'mushaf.pages' => 'nullable|array|size:30', 'mushaf.pages.*' => 'integer|between:1,60', 'mushaf.name' => 'nullable|string|max:80', 'hifz_words' => 'array', 'hifz_words.*' => 'string|max:40', 'para_days' => 'integer|between:1,365',
         'meals' => 'array|max:5', 'meals.*' => 'string|max:40', 'meal_weight' => 'array', 'meal_weight.*' => 'numeric|between:0,3', 'meal_rate' => 'integer|min:0', 'complaint_to' => 'array|max:2', 'complaint_to.*' => 'uuid', 'devices' => 'array|max:20', 'devices.*.sn' => 'required|string|max:40', 'devices.*.name' => 'nullable|string|max:60',
-        'texts' => 'array', 'texts.*' => 'nullable|string|max:600', 'receipt_note' => 'nullable|string|max:300', 'signatures' => 'array|max:4', 'signatures.*' => 'string|max:60', 'site' => 'array', 'extra' => 'array',
+        'texts' => 'array', 'texts.*' => 'nullable|string|max:600', 'receipt_note' => 'nullable|string|max:300', 'signatures' => 'array|max:4', 'signatures.*' => 'string|max:60', 'site' => 'array', 'extra' => 'array', 'student_login' => 'boolean',
     ];
 
     public function institute(array $d): array

@@ -37,7 +37,7 @@ class Desk
         'fee.discount' => [People::class, 'discount', 'fees,students'], 'fee.discount.end' => [People::class, 'discountEnd', 'fees,students'], 'fee.terms' => [People::class, 'terms', 'fees,students'],
         'member.save' => [People::class, 'member', 'staff'], 'pins.make' => [People::class, 'pins', 'students,staff'], 'branch.save' => [People::class, 'branch', ''], 'member.prefs' => [People::class, 'prefs', 'any'],
 
-        'sheet.mark' => [Daily::class, 'mark', 'attend'], 'sheet.scan' => [Daily::class, 'scan', 'attend,gate'], 'staff.day' => [Daily::class, 'staffDay', 'staff'], 'lesson.save' => [Daily::class, 'lesson', 'teach'],
+        'sheet.mark' => [Daily::class, 'mark', 'attend,transport'], 'sheet.scan' => [Daily::class, 'scan', 'attend,gate'], 'staff.day' => [Daily::class, 'staffDay', 'staff'], 'lesson.save' => [Daily::class, 'lesson', 'teach'],
         'recite.save' => [Daily::class, 'recite', 'hifz'], 'meal.mark' => [Daily::class, 'meals', 'hostel'],
 
         'fee.run' => [Cash::class, 'run', 'fees'], 'fee.charge' => [Cash::class, 'charge', 'fees'], 'fee.waive' => [Cash::class, 'waive', 'fees'],
